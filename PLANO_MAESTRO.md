@@ -17,7 +17,7 @@
 
 | # | Fase | Status | Etapa | Dificuldade | Modelo recomendado | Alternativas |
 |---|---|---|---|---|---|---|
-| 1 | 1 | [ ] | Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 1 | 1 | [x] | Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 2 | 2 | [ ] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
 | 4 | 2 | [ ] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
 | 3 | 3 | [ ] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
@@ -29,8 +29,8 @@
 
 ## Detalhamento
 
-## [ ] Etapa 1: Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base
-- Situação: Não iniciada
+## [x] Etapa 1: Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base
+- Situação: Concluída
 - Depende de: nenhuma etapa
 - Objetivo: Validar os endpoints públicos do GeoServer da SEMOB-DF (ultima_posicao, Horários das Linhas, Linhas de onibus, Paradas de onibus) usando as 6 linhas-referência (116.1, 0.011, 0.032, 0.031, 104.1, 605.1), verificar disponibilidade de tempos entre paradas/GTFS e comportamento de CORS, definir a arquitetura offline-first (catálogo + grafo local + GPS online) e inicializar o repositório base (Vite + TypeScript + Capacitor + testes + .gitignore Android).
 - Entrega verificável: Relatório técnico validado com payloads reais das 6 linhas, decisão fechada sobre tempos entre paradas e proxy/CORS na Web, e projeto base rodando testes com .gitignore (*.apk, *.aab, *.jks, *.keystore).

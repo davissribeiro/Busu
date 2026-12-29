@@ -20,14 +20,26 @@ App leve, rápido e mobile-first (Web + Android APK via Capacitor) para acompanh
 
 ## Fonte de dados (aberta e pública)
 
-Os dados vêm dos serviços públicos da **SEMOB-DF** (GeoServer WFS):
-- Base WFS: `https://geoserver.semob.df.gov.br/geoserver/semob/ows`
-- GPS ao vivo: `semob:ultima_posicao` (com filtro `cql_filter` por linha)
-- Horários: `semob:Horários das Linhas`
-- Itinerários/Linhas: `semob:Linhas de onibus`
-- Paradas: `semob:Paradas de onibus` / `semob:ponto_parada_v2025`
+Os dados vêm da API pública oficial da **SEMOB-DF** (validada na [Etapa 1](docs/etapa-1-validacao-apis-arquitetura.md)):
+- Base REST principal (HTTPS + Brotli, sem bloqueio geográfico): `https://dados.semob.df.gov.br`
+  - Catálogo de linhas: `/numeros`
+  - Horários e `tempo_percurso`: `/horario`
+  - Vínculo parada ↔ linha/sentido: `/parada`
+  - Coordenadas e endereços de paradas (`EPSG:4326`): `/parada/geojson`
+  - Geometrias das linhas: `/espaciais`
+  - GPS ao vivo da frota: `/posicao` (~93 KB comprimido)
+- GeoServer WFS secundário (acessível apenas de IPs no Brasil): `https://geoserver.semob.df.gov.br/geoserver/semob/ows`
 
 > Projeto independente, sem vínculo oficial com a SEMOB-DF ou o GDF.
+
+## Desenvolvimento local
+
+```bash
+npm install
+npm test              # Executa testes unitários (Vitest)
+npm run build         # Typecheck + build de produção (dist/)
+npm run validate:semob # Revalida ao vivo os endpoints da SEMOB-DF
+```
 
 ## Planejamento
 

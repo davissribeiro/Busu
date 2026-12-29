@@ -1,0 +1,1150 @@
+{
+  "capturedAtIso": "2026-12-29T17:42:00Z",
+  "source": "https://dados.semob.df.gov.br",
+  "numeros": [
+    {
+      "numero": "0.011",
+      "descricao": "TERMINAL ASA NORTE (ENTREQUADRAS NORTE) / ESPLANADA (L2 NORTE) / AEROPORTO / VILA TELEBRASÍLIA",
+      "sentido": "CIRCULAR",
+      "tarifa": "3.80",
+      "operadoras": [
+        {
+          "id_operadora": 3449,
+          "nome": "VIAÇÃO PIONEIRA BACIA - 02"
+        }
+      ]
+    },
+    {
+      "numero": "0.031",
+      "descricao": "TERM. ASA SUL / W3 S-N / L2 N-S (ESPLANADA)",
+      "sentido": "CIRCULAR",
+      "tarifa": "3.80",
+      "operadoras": [
+        {
+          "id_operadora": 3437,
+          "nome": "VIAÇÃO PIRACICABANA - BACIA 01"
+        }
+      ]
+    },
+    {
+      "numero": "0.032",
+      "descricao": "TERM. ASA SUL / L2 S-N (ESPLANADA) / W3 N-S",
+      "sentido": "CIRCULAR",
+      "tarifa": "3.80",
+      "operadoras": [
+        {
+          "id_operadora": 3437,
+          "nome": "VIAÇÃO PIRACICABANA - BACIA 01"
+        }
+      ]
+    },
+    {
+      "numero": "104.1",
+      "descricao": "Circular - Rodoviária Plano Piloto / Vila Planalto",
+      "sentido": "CIRCULAR",
+      "tarifa": "2.70",
+      "operadoras": [
+        {
+          "id_operadora": 3437,
+          "nome": "VIAÇÃO PIRACICABANA - BACIA 01"
+        }
+      ]
+    },
+    {
+      "numero": "116.1",
+      "descricao": "RODOVIÁRIA DO PLANO PILOTO / W3 - L2 NORTE (ESPLANADA)",
+      "sentido": "CIRCULAR",
+      "tarifa": "3.80",
+      "operadoras": [
+        {
+          "id_operadora": 3437,
+          "nome": "VIAÇÃO PIRACICABANA - BACIA 01"
+        }
+      ]
+    },
+    {
+      "numero": "605.1",
+      "descricao": "PLANALTINA / BURITIS III / JD. RORIZ / L2 N-S (ESPLANADA) / TERM. ASA SUL",
+      "sentido": "IDA",
+      "tarifa": "5.50",
+      "operadoras": [
+        {
+          "id_operadora": 3437,
+          "nome": "VIAÇÃO PIRACICABANA - BACIA 01"
+        }
+      ]
+    },
+    {
+      "numero": "605.1",
+      "descricao": "PLANALTINA / BURITIS III / JD. RORIZ / L2 N-S (ESPLANADA) / TERM. ASA SUL",
+      "sentido": "VOLTA",
+      "tarifa": "5.50",
+      "operadoras": [
+        {
+          "id_operadora": 3437,
+          "nome": "VIAÇÃO PIRACICABANA - BACIA 01"
+        }
+      ]
+    }
+  ],
+  "horarios": [
+    {
+      "numero": "0.011",
+      "sentido": "C",
+      "tempo_percurso": 160,
+      "totalPartidas": 10,
+      "horarios": [
+        {
+          "horario": "06:40",
+          "dia_label": "Segunda a Sexta",
+          "hora": "06",
+          "minuto": "40",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIONEIRA BACIA - 02"
+          ]
+        },
+        {
+          "horario": "08:40",
+          "dia_label": "Segunda a Sexta",
+          "hora": "08",
+          "minuto": "40",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIONEIRA BACIA - 02"
+          ]
+        },
+        {
+          "horario": "09:40",
+          "dia_label": "Segunda a Sexta",
+          "hora": "09",
+          "minuto": "40",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIONEIRA BACIA - 02"
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "0.031",
+      "sentido": "C",
+      "tempo_percurso": 98,
+      "totalPartidas": 31,
+      "horarios": [
+        {
+          "horario": "05:50",
+          "dia_label": "Segunda a Sexta",
+          "hora": "05",
+          "minuto": "50",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "06:00",
+          "dia_label": "Segunda a Sexta",
+          "hora": "06",
+          "minuto": "00",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "06:19",
+          "dia_label": "Segunda a Sexta",
+          "hora": "06",
+          "minuto": "19",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "0.032",
+      "sentido": "C",
+      "tempo_percurso": 80,
+      "totalPartidas": 39,
+      "horarios": [
+        {
+          "horario": "05:50",
+          "dia_label": "Segunda a Sexta",
+          "hora": "05",
+          "minuto": "50",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "06:04",
+          "dia_label": "Segunda a Sexta",
+          "hora": "06",
+          "minuto": "04",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "06:22",
+          "dia_label": "Segunda a Sexta",
+          "hora": "06",
+          "minuto": "22",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "104.1",
+      "sentido": "C",
+      "tempo_percurso": 50,
+      "totalPartidas": 67,
+      "horarios": [
+        {
+          "horario": "00:40",
+          "dia_label": "Segunda a Sexta",
+          "hora": "00",
+          "minuto": "40",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "05:20",
+          "dia_label": "Segunda a Sexta",
+          "hora": "05",
+          "minuto": "20",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "05:25",
+          "dia_label": "Domingo",
+          "hora": "05",
+          "minuto": "25",
+          "dias_semana": "NNNNNNS",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "116.1",
+      "sentido": "C",
+      "tempo_percurso": 65,
+      "totalPartidas": 14,
+      "horarios": [
+        {
+          "horario": "07:46",
+          "dia_label": "Segunda a Sexta",
+          "hora": "07",
+          "minuto": "46",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "08:19",
+          "dia_label": "Segunda a Sexta",
+          "hora": "08",
+          "minuto": "19",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "08:57",
+          "dia_label": "Segunda a Sexta",
+          "hora": "08",
+          "minuto": "57",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "605.1",
+      "sentido": "I",
+      "tempo_percurso": 140,
+      "totalPartidas": 2,
+      "horarios": [
+        {
+          "horario": "05:40",
+          "dia_label": "Segunda a Sexta",
+          "hora": "05",
+          "minuto": "40",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "06:10",
+          "dia_label": "Segunda a Sexta",
+          "hora": "06",
+          "minuto": "10",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "605.1",
+      "sentido": "V",
+      "tempo_percurso": 140,
+      "totalPartidas": 2,
+      "horarios": [
+        {
+          "horario": "17:10",
+          "dia_label": "Segunda a Sexta",
+          "hora": "17",
+          "minuto": "10",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        },
+        {
+          "horario": "18:00",
+          "dia_label": "Segunda a Sexta",
+          "hora": "18",
+          "minuto": "00",
+          "dias_semana": "SSSSSNN",
+          "operadoras": [
+            "VIAÇÃO PIRACICABANA - BACIA 01"
+          ]
+        }
+      ]
+    }
+  ],
+  "paradasLinhas": [
+    {
+      "codParada": 7124,
+      "linParadaSentido": [
+        "0.006 - CIRCULAR",
+        "0.007 - CIRCULAR",
+        "0.023 - CIRCULAR",
+        "0.030 - CIRCULAR",
+        "0.032 - CIRCULAR",
+        "0.102 - CIRCULAR",
+        "0.107 - CIRCULAR",
+        "0.132 - VOLTA",
+        "0.151 - CIRCULAR",
+        "0.156 - CIRCULAR",
+        "0.162 - VOLTA",
+        "0.163 - CIRCULAR",
+        "0.171 - VOLTA",
+        "0.175 - VOLTA",
+        "0.177 - CIRCULAR",
+        "0.194 - IDA",
+        "0.301 - VOLTA",
+        "0.305 - VOLTA",
+        "0.311 - CIRCULAR",
+        "0.313 - CIRCULAR",
+        "0.323 - CIRCULAR",
+        "0.335 - CIRCULAR",
+        "0.391 - VOLTA",
+        "0.413 - CIRCULAR",
+        "0.423 - CIRCULAR",
+        "0.424 - VOLTA",
+        "0.512 - IDA",
+        "0.513 - IDA",
+        "0.517 - IDA",
+        "0.526 - IDA",
+        "0.531 - IDA",
+        "0.551 - CIRCULAR",
+        "0.553 - CIRCULAR",
+        "0.557 - VOLTA",
+        "0.640 - IDA",
+        "0.641 - IDA",
+        "0.642 - IDA",
+        "0.643 - IDA",
+        "0.765 - VOLTA",
+        "0.811 - VOLTA",
+        "0.813 - VOLTA",
+        "0.921 - CIRCULAR",
+        "0.930 - VOLTA",
+        "0.953 - VOLTA",
+        "031.2 - CIRCULAR",
+        "031.3 - IDA",
+        "100.0 - VOLTA",
+        "100.3 - VOLTA",
+        "100.7 - IDA",
+        "100.8 - IDA",
+        "100.9 - IDA",
+        "102.1 - CIRCULAR",
+        "103.2 - CIRCULAR",
+        "105.2 - CIRCULAR",
+        "106.1 - CIRCULAR",
+        "107.1 - CIRCULAR",
+        "108.7 - CIRCULAR",
+        "128.4 - CIRCULAR",
+        "136.2 - CIRCULAR",
+        "136.6 - IDA",
+        "147.0 - IDA",
+        "147.2 - IDA",
+        "151.2 - CIRCULAR",
+        "156.1 - VOLTA",
+        "158.1 - CIRCULAR",
+        "162.1 - CIRCULAR",
+        "162.2 - CIRCULAR",
+        "163.1 - VOLTA",
+        "170.1 - VOLTA",
+        "172.7 - VOLTA",
+        "180.5 - IDA",
+        "194.1 - IDA",
+        "194.2 - IDA",
+        "2205 - VOLTA",
+        "2207 - CIRCULAR",
+        "2212 - VOLTA",
+        "2303 - VOLTA",
+        "305.4 - VOLTA",
+        "305.6 - VOLTA",
+        "313.1 - VOLTA",
+        "313.2 - IDA",
+        "323.1 - CIRCULAR",
+        "323.2 - IDA",
+        "335.1 - IDA",
+        "337.1 - VOLTA",
+        "380.3 - CIRCULAR",
+        "383.4 - VOLTA",
+        "391.3 - VOLTA",
+        "396.2 - VOLTA",
+        "396.3 - VOLTA",
+        "413.2 - VOLTA",
+        "413.4 - VOLTA",
+        "423.1 - IDA",
+        "512.1 - IDA",
+        "517.2 - IDA",
+        "519.1 - IDA",
+        "519.4 - IDA",
+        "531.3 - IDA",
+        "557.1 - IDA",
+        "617.2 - IDA",
+        "640.2 - IDA",
+        "642.1 - IDA",
+        "642.2 - IDA",
+        "642.3 - IDA",
+        "642.5 - IDA",
+        "643.2 - IDA",
+        "765.1 - VOLTA",
+        "765.2 - VOLTA",
+        "765.3 - IDA",
+        "811.1 - VOLTA",
+        "813.2 - VOLTA",
+        "813.5 - VOLTA",
+        "825.2 - VOLTA",
+        "871.3 - VOLTA",
+        "932.2 - VOLTA",
+        "932.4 - VOLTA"
+      ]
+    },
+    {
+      "codParada": 7369,
+      "linParadaSentido": [
+        "0.011 - CIRCULAR",
+        "0.023 - CIRCULAR",
+        "0.031 - CIRCULAR",
+        "0.116 - CIRCULAR",
+        "0.136 - CIRCULAR",
+        "0.140 - CIRCULAR",
+        "0.167 - VOLTA",
+        "0.169 - CIRCULAR",
+        "0.176 - VOLTA",
+        "0.339 - VOLTA",
+        "0.348 - VOLTA",
+        "0.349 - VOLTA",
+        "0.370 - VOLTA",
+        "0.371 - VOLTA",
+        "0.392 - VOLTA",
+        "0.521 - IDA",
+        "0.522 - IDA",
+        "0.605 - IDA",
+        "0.760 - IDA",
+        "0.769 - IDA",
+        "0.816 - VOLTA",
+        "0.819 - VOLTA",
+        "0.851 - VOLTA",
+        "0.853 - VOLTA",
+        "0.884 - VOLTA",
+        "106.2 - CIRCULAR",
+        "116.1 - CIRCULAR",
+        "116.3 - CIRCULAR",
+        "128.4 - CIRCULAR",
+        "136.7 - IDA",
+        "147.4 - VOLTA",
+        "147.9 - VOLTA",
+        "160.2 - VOLTA",
+        "167.1 - VOLTA",
+        "197.1 - VOLTA",
+        "2203 - VOLTA",
+        "338.1 - VOLTA",
+        "348.1 - VOLTA",
+        "392.2 - VOLTA",
+        "521.1 - IDA",
+        "600.8 - IDA",
+        "605.1 - IDA",
+        "616.6 - IDA",
+        "760.1 - IDA",
+        "760.3 - IDA",
+        "769.1 - IDA"
+      ]
+    },
+    {
+      "codParada": 7439,
+      "linParadaSentido": [
+        "0.140 - CIRCULAR",
+        "0.196 - IDA",
+        "110.2 - CIRCULAR",
+        "196.2 - IDA"
+      ]
+    },
+    {
+      "codParada": 7643,
+      "linParadaSentido": [
+        "0.104 - CIRCULAR",
+        "0.140 - CIRCULAR",
+        "031.3 - IDA",
+        "100.6 - IDA",
+        "100.6 - VOLTA",
+        "104.1 - CIRCULAR",
+        "104.2 - CIRCULAR",
+        "140.1 - CIRCULAR",
+        "196.2 - VOLTA",
+        "196.2 - IDA"
+      ]
+    },
+    {
+      "codParada": 8022,
+      "linParadaSentido": [
+        "0.007 - CIRCULAR",
+        "0.011 - CIRCULAR",
+        "0.018 - VOLTA",
+        "0.024 - CIRCULAR",
+        "0.031 - CIRCULAR",
+        "0.032 - CIRCULAR",
+        "0.103 - CIRCULAR",
+        "0.104 - CIRCULAR",
+        "0.107 - CIRCULAR",
+        "0.111 - CIRCULAR",
+        "0.140 - CIRCULAR",
+        "0.152 - CIRCULAR",
+        "0.176 - VOLTA",
+        "0.176 - IDA",
+        "0.180 - VOLTA",
+        "0.194 - VOLTA",
+        "0.197 - VOLTA",
+        "0.392 - VOLTA",
+        "0.392 - IDA",
+        "0.516 - VOLTA",
+        "0.516 - IDA",
+        "0.518 - VOLTA",
+        "0.518 - IDA",
+        "0.521 - VOLTA",
+        "0.521 - IDA",
+        "0.522 - VOLTA",
+        "0.522 - IDA",
+        "0.624 - VOLTA",
+        "0.761 - VOLTA",
+        "0.764 - VOLTA",
+        "0.768 - VOLTA",
+        "0.773 - VOLTA",
+        "0.780 - VOLTA",
+        "0.816 - VOLTA",
+        "0.816 - IDA",
+        "0.819 - VOLTA",
+        "0.819 - IDA",
+        "0.851 - VOLTA",
+        "0.851 - IDA",
+        "0.853 - VOLTA",
+        "0.853 - IDA",
+        "0.884 - VOLTA",
+        "0.884 - IDA",
+        "0.900 - VOLTA",
+        "0.900 - IDA",
+        "0.902 - VOLTA",
+        "0.902 - IDA",
+        "0.903 - VOLTA",
+        "0.962 - VOLTA",
+        "0.962 - IDA",
+        "031.3 - VOLTA",
+        "100.6 - VOLTA",
+        "100.7 - VOLTA",
+        "100.8 - VOLTA",
+        "100.9 - VOLTA",
+        "104.1 - CIRCULAR",
+        "104.2 - CIRCULAR",
+        "106.1 - CIRCULAR",
+        "108.3 - CIRCULAR",
+        "109.3 - CIRCULAR",
+        "109.4 - CIRCULAR",
+        "111.1 - CIRCULAR",
+        "115.2 - CIRCULAR",
+        "116.1 - CIRCULAR",
+        "116.3 - CIRCULAR",
+        "132.3 - VOLTA",
+        "140.1 - CIRCULAR",
+        "147.0 - VOLTA",
+        "147.1 - VOLTA",
+        "147.2 - VOLTA",
+        "147.5 - VOLTA",
+        "147.9 - VOLTA",
+        "152.2 - CIRCULAR",
+        "152.3 - VOLTA",
+        "152.3 - IDA",
+        "154.3 - VOLTA",
+        "154.3 - IDA",
+        "158.4 - VOLTA",
+        "158.4 - IDA",
+        "160.2 - VOLTA",
+        "160.2 - IDA",
+        "162.2 - CIRCULAR",
+        "167.1 - VOLTA",
+        "167.1 - IDA",
+        "170.2 - VOLTA",
+        "180.0 - VOLTA",
+        "180.1 - VOLTA",
+        "180.2 - VOLTA",
+        "180.3 - VOLTA",
+        "180.5 - VOLTA",
+        "180.6 - VOLTA",
+        "180.7 - CIRCULAR",
+        "182.2 - VOLTA",
+        "194.1 - VOLTA",
+        "194.2 - VOLTA",
+        "197.1 - VOLTA",
+        "197.1 - IDA",
+        "197.3 - VOLTA",
+        "197.5 - VOLTA",
+        "197.6 - VOLTA",
+        "197.7 - VOLTA",
+        "2101 - VOLTA",
+        "2401 - VOLTA",
+        "300.1 - VOLTA",
+        "300.1 - IDA",
+        "306.5 - VOLTA",
+        "306.5 - IDA",
+        "324.1 - VOLTA",
+        "324.1 - IDA",
+        "336.2 - VOLTA",
+        "336.2 - IDA",
+        "392.2 - VOLTA",
+        "392.2 - IDA",
+        "501.1 - VOLTA",
+        "501.1 - IDA",
+        "518.2 - CIRCULAR",
+        "521.1 - IDA",
+        "605.1 - VOLTA",
+        "605.1 - IDA",
+        "616.1 - VOLTA",
+        "616.6 - VOLTA",
+        "616.6 - IDA",
+        "616.7 - VOLTA",
+        "624.1 - VOLTA",
+        "624.1 - IDA",
+        "761.0 - VOLTA",
+        "761.1 - VOLTA",
+        "761.2 - VOLTA",
+        "764.1 - VOLTA",
+        "764.2 - VOLTA",
+        "773.1 - VOLTA",
+        "780.1 - VOLTA",
+        "902.2 - VOLTA",
+        "902.2 - IDA",
+        "920.4 - VOLTA",
+        "920.4 - IDA"
+      ]
+    }
+  ],
+  "paradasGeojson": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -47.8732993,
+            -15.7980491
+          ]
+        },
+        "properties": {
+          "codParada": 8022,
+          "regiaoAdministrativa": "BRASÍLIA",
+          "nomeAbrigo": "Abrigo Grimshaw",
+          "endereco": "Ministério da Cidadania / Mulher Família e Direitos Humanos, S1, Setor de Autarquias Sul, Brasília, CEP: 70046-900",
+          "LinkImg": 8022
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -47.92409167624839,
+            -15.825218685590295
+          ]
+        },
+        "properties": {
+          "codParada": 7124,
+          "regiaoAdministrativa": "BRASÍLIA",
+          "nomeAbrigo": "Abrigo Tradicional Niemayer",
+          "endereco": "W3 Sul, SQS 315, Brasília, CEP: 70384-000",
+          "LinkImg": 7124
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -47.88086748143137,
+            -15.751465074456192
+          ]
+        },
+        "properties": {
+          "codParada": 7369,
+          "regiaoAdministrativa": "BRASÍLIA",
+          "nomeAbrigo": "Abrigo Tradicional Niemayer",
+          "endereco": "Ciclovia L2 Norte, SQN 411, Brasília, CEP: 70866-000",
+          "LinkImg": 7369
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -47.86922505568289,
+            -15.755038762356449
+          ]
+        },
+        "properties": {
+          "codParada": 7439,
+          "regiaoAdministrativa": "BRASÍLIA",
+          "nomeAbrigo": "Abrigo Cemusa Foster",
+          "endereco": "Estrada Parque das Nações, em frente APCEF /DFBrasília, CEP: 70800-130",
+          "LinkImg": 7439
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            -47.84564884262703,
+            -15.789756177253267
+          ]
+        },
+        "properties": {
+          "codParada": 7643,
+          "regiaoAdministrativa": "BRASÍLIA",
+          "nomeAbrigo": "Abrigo Padrão I",
+          "endereco": "Estrada Hotéis e Turismo, Vila Planalto em frente Clube da Aeronáutica Brasília, CEP: 70803-210",
+          "LinkImg": 7643
+        }
+      }
+    ]
+  },
+  "posicoes": [
+    {
+      "type": "FeatureCollection",
+      "NomeOperadora": "AUTO VIAÇÃO MARECHAL - BACIA 04",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -48.129429,
+              -15.839128
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "447161",
+              "numero": "",
+              "sentido": null,
+              "imei": null
+            },
+            "direcao": "229,86",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:41:28"
+          }
+        }
+      ]
+    },
+    {
+      "type": "FeatureCollection",
+      "NomeOperadora": "EXPRESSO SÃO JOSÉ BACIA - 05",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -48.09226,
+              -15.82839
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "501921",
+              "numero": "928.1",
+              "sentido": null,
+              "imei": "6,11"
+            },
+            "direcao": "294.880366",
+            "velocidade": "1",
+            "datalocal": "2026-12-29 14:41:29"
+          }
+        }
+      ]
+    },
+    {
+      "type": "FeatureCollection",
+      "NomeOperadora": "VIAÇÃO PIONEIRA BACIA - 02",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.907257,
+              -15.736207
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "231461",
+              "numero": "0.011",
+              "sentido": "IDA",
+              "imei": null
+            },
+            "direcao": "150,53",
+            "velocidade": "6",
+            "datalocal": "2026-12-29 14:41:48"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.906841,
+              -15.736432
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "231541",
+              "numero": "0.011",
+              "sentido": "IDA",
+              "imei": null
+            },
+            "direcao": "0,00",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:41:44"
+          }
+        }
+      ]
+    },
+    {
+      "type": "FeatureCollection",
+      "NomeOperadora": "VIAÇÃO PIRACICABANA - BACIA 01",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.91253,
+              -15.83335
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124109",
+              "numero": "0.031",
+              "sentido": "IDA",
+              "imei": "863051060008801"
+            },
+            "direcao": "210.472795",
+            "velocidade": "15.56",
+            "datalocal": "2026-12-29 14:40:51"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.93297,
+              -15.83672
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124133",
+              "numero": "0.032",
+              "sentido": "IDA",
+              "imei": "868298063658679"
+            },
+            "direcao": "0.0",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:41:08"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.90929,
+              -15.83104
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124052",
+              "numero": "0.031",
+              "sentido": "IDA",
+              "imei": "868298063662119"
+            },
+            "direcao": "222.044957",
+            "velocidade": "7.22",
+            "datalocal": "2026-12-29 14:41:20"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.93932,
+              -15.83875
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124036",
+              "numero": "0.032",
+              "sentido": "IDA",
+              "imei": "863051060001624"
+            },
+            "direcao": "304.508522",
+            "velocidade": "0",
+            "datalocal": "2026-12-26 00:58:01"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.93184,
+              -15.83617
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124061",
+              "numero": "0.031",
+              "sentido": "VOLTA",
+              "imei": "863051060004305"
+            },
+            "direcao": "34.8519535",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:41:27"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.93315,
+              -15.83615
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124001",
+              "numero": "0.032",
+              "sentido": "VOLTA",
+              "imei": "868298063660055"
+            },
+            "direcao": "141.340191",
+            "velocidade": "4.17",
+            "datalocal": "2026-12-29 14:40:48"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.89676,
+              -15.74505
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124079",
+              "numero": "0.031",
+              "sentido": "IDA",
+              "imei": "863051060004370"
+            },
+            "direcao": "84.1928127",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:41:13"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.93973,
+              -15.8402
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124982",
+              "numero": "116.1",
+              "sentido": "VOLTA",
+              "imei": "866039048125224"
+            },
+            "direcao": "23.1063268",
+            "velocidade": "3.33",
+            "datalocal": "2026-12-29 14:40:31"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.89888,
+              -15.73768
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "123536",
+              "numero": "116.1",
+              "sentido": "IDA",
+              "imei": "866039047991485"
+            },
+            "direcao": "80.1488922",
+            "velocidade": "11.67",
+            "datalocal": "2026-12-29 14:41:04"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.88179,
+              -15.79409
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "125067",
+              "numero": "104.1",
+              "sentido": "VOLTA",
+              "imei": "866039047990974"
+            },
+            "direcao": "26.5650511",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:41:16"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.93327,
+              -15.83523
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "122416",
+              "numero": "605.1",
+              "sentido": "VOLTA",
+              "imei": "866039048079561"
+            },
+            "direcao": "150.945395",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:41:09"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.89614,
+              -15.74806
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124141",
+              "numero": "0.032",
+              "sentido": "IDA",
+              "imei": "866039048124268"
+            },
+            "direcao": "277.377958",
+            "velocidade": "0",
+            "datalocal": "2026-12-29 14:40:43"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -47.88242,
+              -15.79416
+            ]
+          },
+          "properties": {
+            "veiculo": {
+              "prefixo": "124401",
+              "numero": "104.1",
+              "sentido": "VOLTA",
+              "imei": "863051060002952"
+            },
+            "direcao": "200.658910",
+            "velocidade": "1.11",
+            "datalocal": "2026-12-29 14:41:02"
+          }
+        }
+      ]
+    }
+  ]
+}

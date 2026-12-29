@@ -1,0 +1,27 @@
+{
+  "name": "busu",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Ônibus no Plano Piloto (DF) — horários offline, rotas com integração e GPS ao vivo.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate:semob": "node scripts/validate-semob-apis.mjs",
+    "cap:sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/cli": "^7.4.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}

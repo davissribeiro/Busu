@@ -1,0 +1,103 @@
+export const SEMOB_API = {
+  /** Primary official REST API validated with global HTTPS + Brotli access (no geo-block). */
+  restBaseUrl: 'https://dados.semob.df.gov.br',
+  endpoints: {
+    numeros: '/numeros',
+    horario: '/horario',
+    parada: '/parada',
+    paradaGeojson: '/parada/geojson',
+    espaciais: '/espaciais',
+    operadora: '/operadora',
+    posicao: '/posicao',
+  },
+  /** Secondary WFS endpoint (times out from non-BR/cloud IPs; documented as BR-only fallback). */
+  geoserverOwsUrl: 'https://geoserver.semob.df.gov.br/geoserver/semob/ows',
+} as const;
+
+/** Reference bus lines validated in Etapa 1 and used as regression cases across all stages. */
+export const REFERENCE_LINES = [
+  '116.1',
+  '0.011',
+  '0.032',
+  '0.031',
+  '104.1',
+  '605.1',
+] as const;
+
+/** Geographic bounds covering Plano Piloto (Asa Norte, Asa Sul, Esplanada, W3, L2, Eixão, SHLS, Vila Planalto, SCEN/SCES). */
+export const PLANO_PILOTO_BOUNDS = {
+  minLat: -15.865,
+  maxLat: -15.715,
+  minLon: -47.965,
+  maxLon: -47.805,
+  officialRAs: ['BRASÍLIA'] as const,
+} as const;
+
+/** Wider DF sanity bounds used to filter corrupted GPS coordinates. */
+export const DF_GPS_BOUNDS = {
+  minLat: -16.15,
+  maxLat: -15.4,
+  minLon: -48.35,
+  maxLon: -47.2,
+} as const;
+
+export const TELEMETRY_LIMITS = {
+  /** Discard vehicle GPS signals older than 5 minutes (300 seconds). */
+  maxAgeSeconds: 300,
+  /** Discard signals claiming to be more than 60s in the future (clock skew / corrupted ping). */
+  maxFutureSkewSeconds: 60,
+  /** Stop-to-stop estimation clamping speed bounds in km/h. */
+  minEstimatedSpeedKmh: 12,
+  maxEstimatedSpeedKmh: 45,
+} as const;
+
+export interface ReferenceTrip {
+  readonly id: string;
+  readonly label: string;
+  readonly originName: string;
+  readonly originStopCodes: readonly number[];
+  readonly destinationName: string;
+  readonly destinationStopCodes: readonly number[];
+}
+
+export const REFERENCE_TRIPS: readonly ReferenceTrip[] = [
+  {
+    id: 'sqn411-min-comunicacoes',
+    label: 'SQN 411 Norte → Ministério das Comunicações',
+    originName: 'SQN 411 Norte',
+    originStopCodes: [7369, 7368, 8050],
+    destinationName: 'Ministério das Comunicações (Esplanada)',
+    destinationStopCodes: [8022, 7104, 7105],
+  },
+  {
+    id: 'min-comunicacoes-apcef',
+    label: 'Ministério das Comunicações → APCEF (Asa Norte)',
+    originName: 'Ministério das Comunicações (Esplanada)',
+    originStopCodes: [8022, 7104, 7105],
+    destinationName: 'APCEF / DF (SCEN)',
+    destinationStopCodes: [7439],
+  },
+  {
+    id: 'sqn411-santa-lucia-sul',
+    label: 'SQN 411 Norte → Hospital Santa Lúcia Sul',
+    originName: 'SQN 411 Norte',
+    originStopCodes: [7369, 7368, 8050],
+    destinationName: 'Hospital Santa Lúcia Sul (SHLS 716)',
+    destinationStopCodes: [7124, 7127, 7123],
+  },
+  {
+    id: 'clube-aeronautica-sqn411',
+    label: 'Clube da Aeronáutica → SQN 411 Norte',
+    originName: 'Clube da Aeronáutica (Vila Planalto)',
+    originStopCodes: [7643],
+    destinationName: 'SQN 411 Norte',
+    destinationStopCodes: [7369, 7368, 8050],
+  },
+] as const;
+
+export const APP_IDENTITY = {
+  appId: 'io.github.davissribeiro.busu',
+  appName: 'Busu',
+  transitSchemaVersion: 1,
+  userSchemaVersion: 1,
+} as const;
