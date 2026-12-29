@@ -24,8 +24,8 @@
 | 5 | 4 | [x] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 6 | 4 | [x] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
 | 7 | 5 | [x] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
-| 8 | 6 | [ ] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
-| 9 | 7 | [ ] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Hydrogen** | Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon |
+| 8 | 6 | [x] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
+| 9 | 7 | [x] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Hydrogen** | Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon |
 
 ## Detalhamento
 
@@ -145,8 +145,8 @@
 - Placares: Android Bench 2.0 · Taxa de aprovação: Gemini 4 Neon 33.3 (xhigh), Gemini 4 Hydrogen 28.7 (xhigh)
 - Avisos: Sem medição comparável: Gemini 4 Carbon, Gemini Helium, Claude Opus 5.5, Claude Sonnet 5.5
 
-## [ ] Etapa 9: Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA
-- Situação: Não iniciada
+## [x] Etapa 9: Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA
+- Situação: Concluída
 - Depende de: etapa 8
 - Objetivo: Validar ponta a ponta os 4 trajetos típicos no Android e Web (online e offline), criar ícone 512x512 do Busu, finalizar README e preparar o trecho pronto de metadados (www/apps.json e PROJETOS.md) e prompt para o usuário cadastrar o Busu no repositório hub-ia sem alterar arquivos fora deste projeto.
 - Entrega verificável: Testes e builds verdes, ícone 512x512 no repositório, README completo e prompt pronto para integração no HubIA.
