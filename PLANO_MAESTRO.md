@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|---|
 | 1 | 1 | [x] | Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 2 | 2 | [x] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
-| 4 | 2 | [ ] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
+| 4 | 2 | [x] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
 | 3 | 3 | [ ] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 5 | 4 | [ ] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 6 | 4 | [ ] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
@@ -58,8 +58,8 @@
 - Alternativas: Gemini 4 Neon, Gemini Helium, Claude Opus 5.5
 - Placares: LiveBench 2.0 · Data Analysis: Gemini 4 Carbon 86.5, Gemini 4 Neon 85.3, Gemini 4 Hydrogen 83.2 | LiveBench 2.0 · Research: Gemini 4 Neon 94.5, Gemini 4 Carbon 92.5, Gemini Helium 91.4
 
-## [ ] Etapa 4: Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON)
-- Situação: Não iniciada
+## [x] Etapa 4: Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON)
+- Situação: Concluída
 - Depende de: etapa 1
 - Objetivo: Implementar persistência local dos dados do usuário (lugares salvos como Casa e Trabalho, trajetos frequentes, linhas e paradas favoritas e preferências como ganho mínimo de tempo para sugerir baldeação) com versionamento de schema (schemaVersion), migrações seguras e exportação/importação completa em JSON.
 - Entrega verificável: Módulo de persistência com migração de schema, exportação/importação JSON validada e testes unitários.
