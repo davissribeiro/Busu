@@ -1,11 +1,16 @@
-import { DF_GPS_BOUNDS, PLANO_PILOTO_BOUNDS, TELEMETRY_LIMITS } from '../config/semob';
+import {
+  DF_GPS_BOUNDS,
+  EIXO_MONUMENTAL_CORRIDOR,
+  PLANO_PILOTO_BOUNDS,
+  TELEMETRY_LIMITS,
+} from '../config/semob.ts';
 import type {
   NormalizedLiveBus,
   SemobDirectionLabel,
   SemobPosicaoOperatorGroup,
   SemobScheduleDirectionCode,
-} from '../types/semob';
-import type { CanonicalDirection } from '../types/transit';
+} from '../types/semob.ts';
+import type { CanonicalDirection, ServiceDayType } from '../types/transit.ts';
 
 /** Operators empirically validated (2026-12-29) as reporting `velocidade` in m/s instead of km/h. */
 const MS_SPEED_OPERATOR_PATTERNS = ['PIRACICABANA', 'URBI'] as const;
@@ -19,6 +24,17 @@ const BINARY_SPEED_OPERATOR_PATTERNS = [
   'MARCOS AURELIO',
   'WEVERSON MARQUES',
 ] as const;
+
+const EIXO_MONUMENTAL_ADDR_RE = /\b(S1|N1|EIXO MONUMENTAL|RODOFERROVI[AÁ]RIA|MEMORIAL JK)\b/i;
+
+export function normalizeSearchText(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9.]+/g, ' ')
+    .trim();
+}
 
 export function parseLocaleNumber(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
@@ -40,6 +56,52 @@ export function normalizeDirection(
   if (upper === 'V' || upper === 'VOLTA') return 'VOLTA';
   if (upper === 'C' || upper === 'CIRCULAR') return 'CIRCULAR';
   return null;
+}
+
+export function parseTimeToMinutes(hhmm: string | null | undefined): number | null {
+  if (!hhmm) return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+/**
+ * Classifies a SEMOB schedule entry (`dias_semana` 7-char mask `[Seg..Dom]` + fallback `dia_label`)
+ * into one or more `ServiceDayType` buckets (`weekday`, `saturday`, `sunday`).
+ */
+export function classifyScheduleDayTypes(
+  diasSemana: string | null | undefined,
+  diaLabel?: string | null,
+): ServiceDayType[] {
+  const mask = (diasSemana ?? '').trim().toUpperCase();
+  if (mask.length === 7 && /^[SN]+$/.test(mask)) {
+    const types: ServiceDayType[] = [];
+    if (mask.slice(0, 5).includes('S')) types.push('weekday');
+    if (mask[5] === 'S') types.push('saturday');
+    if (mask[6] === 'S') types.push('sunday');
+    return types;
+  }
+
+  const label = normalizeSearchText(diaLabel ?? '');
+  const types: ServiceDayType[] = [];
+  if (
+    label.includes('segunda') ||
+    label.includes('terca') ||
+    label.includes('quarta') ||
+    label.includes('quinta') ||
+    label.includes('sexta') ||
+    label.includes('util') ||
+    label.includes('uteis')
+  ) {
+    types.push('weekday');
+  }
+  if (label.includes('sabado')) types.push('saturday');
+  if (label.includes('domingo')) types.push('sunday');
+  return types;
 }
 
 /**
@@ -99,21 +161,47 @@ export function isWithinDfBounds(lat: number, lon: number): boolean {
   );
 }
 
-export function isStopInPlanoPiloto(
-  lat: number,
-  lon: number,
-  regiaoAdministrativa: string | null | undefined,
-): boolean {
-  const raUpper = (regiaoAdministrativa ?? '').trim().toUpperCase();
-  if ((PLANO_PILOTO_BOUNDS.officialRAs as readonly string[]).includes(raUpper)) {
-    return true;
-  }
+export function isWithinPlanoPilotoBbox(lat: number, lon: number): boolean {
   return (
     lat >= PLANO_PILOTO_BOUNDS.minLat &&
     lat <= PLANO_PILOTO_BOUNDS.maxLat &&
     lon >= PLANO_PILOTO_BOUNDS.minLon &&
     lon <= PLANO_PILOTO_BOUNDS.maxLon
   );
+}
+
+/**
+ * Determines whether a SEMOB stop belongs to the Plano Piloto cut:
+ * - Must lie inside `PLANO_PILOTO_BOUNDS` (excludes Granja do Torto north of the lake).
+ * - Must either carry `regiaoAdministrativa === 'BRASÍLIA'` (or omitted RA for raw coordinates),
+ *   or sit on the Eixo Monumental (N1/S1) corridor where the RA border splits the avenue.
+ */
+export function isStopInPlanoPiloto(
+  lat: number,
+  lon: number,
+  regiaoAdministrativa: string | null | undefined,
+  address?: string | null,
+): boolean {
+  if (!isWithinPlanoPilotoBbox(lat, lon)) {
+    return false;
+  }
+
+  const raUpper = (regiaoAdministrativa ?? '').trim().toUpperCase();
+  if (!raUpper || (PLANO_PILOTO_BOUNDS.officialRAs as readonly string[]).includes(raUpper)) {
+    return true;
+  }
+
+  const inEixoBox =
+    lat >= EIXO_MONUMENTAL_CORRIDOR.minLat &&
+    lat <= EIXO_MONUMENTAL_CORRIDOR.maxLat &&
+    lon >= EIXO_MONUMENTAL_CORRIDOR.minLon &&
+    lon <= EIXO_MONUMENTAL_CORRIDOR.maxLon;
+
+  if (inEixoBox && address && EIXO_MONUMENTAL_ADDR_RE.test(address)) {
+    return true;
+  }
+
+  return false;
 }
 
 export interface CleanTelemetryOptions {
@@ -223,6 +311,7 @@ export function cleanSemobTelemetry(
 /**
  * Estimates monotonic cumulative stop offsets (in minutes) from terminal departure
  * by projecting cumulative stop arc-lengths onto the official `tempo_percurso`.
+ * Supports clipped stop lists where `stopDistancesMeters[0] > 0` (e.g. lines entering Plano Piloto from Planaltina).
  */
 export function estimateStopOffsetsMin(
   stopDistancesMeters: readonly number[],
@@ -249,8 +338,8 @@ export function estimateStopOffsetsMin(
   let prev = 0;
   for (let i = 0; i < stopDistancesMeters.length; i += 1) {
     const dist = Math.max(0, Math.min(safeLengthMeters, stopDistancesMeters[i] ?? 0));
-    const rawMin = i === 0 ? 0 : Math.round((dist / safeLengthMeters) * effectiveDurationMin);
-    const monotonic = i === 0 ? 0 : Math.max(prev, rawMin);
+    const rawMin = dist === 0 ? 0 : Math.round((dist / safeLengthMeters) * effectiveDurationMin);
+    const monotonic = i === 0 ? rawMin : Math.max(prev, rawMin);
     offsets.push(monotonic);
     prev = monotonic;
   }

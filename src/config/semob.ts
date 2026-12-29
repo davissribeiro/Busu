@@ -33,6 +33,59 @@ export const PLANO_PILOTO_BOUNDS = {
   officialRAs: ['BRASÍLIA'] as const,
 } as const;
 
+/** Eixo Monumental West corridor (N1/S1 up to Rodoferroviária) where some stops sit on the RA border. */
+export const EIXO_MONUMENTAL_CORRIDOR = {
+  minLat: -15.792,
+  maxLat: -15.774,
+  minLon: -47.942,
+  maxLon: -47.87,
+} as const;
+
+export interface SynthesizedTerminal {
+  readonly id: number;
+  readonly name: string;
+  readonly ra: string;
+  readonly lat: number;
+  readonly lon: number;
+  /** Capture radius in meters around terminal platforms for polyline origin/termination matching. */
+  readonly captureRadiusMeters: number;
+  readonly aliases: readonly string[];
+}
+
+/**
+ * Major Plano Piloto bus terminals omitted as street shelters in SEMOB's `/parada/geojson`
+ * (or only partially represented by adjacent street stops), synthesized from `GeoLinhas` endpoints.
+ */
+export const PLANO_PILOTO_TERMINALS: readonly SynthesizedTerminal[] = [
+  {
+    id: 90001,
+    name: 'Rodoviária do Plano Piloto',
+    ra: 'BRASÍLIA',
+    lat: -15.79385,
+    lon: -47.8825,
+    captureRadiusMeters: 380,
+    aliases: ['rodoviaria', 'plano piloto', 'plataforma superior', 'plataforma inferior', 'centro'],
+  },
+  {
+    id: 90002,
+    name: 'Terminal Asa Sul',
+    ra: 'BRASÍLIA',
+    lat: -15.83625,
+    lon: -47.9329,
+    captureRadiusMeters: 380,
+    aliases: ['tas', 'terminal sul', 'asa sul final', 'estacao asa sul'],
+  },
+  {
+    id: 90003,
+    name: 'Terminal Asa Norte',
+    ra: 'BRASÍLIA',
+    lat: -15.7363,
+    lon: -47.9071,
+    captureRadiusMeters: 380,
+    aliases: ['tan', 'terminal norte', 'setor terminal norte', 'stn', 'asa norte final'],
+  },
+] as const;
+
 /** Wider DF sanity bounds used to filter corrupted GPS coordinates. */
 export const DF_GPS_BOUNDS = {
   minLat: -16.15,
@@ -49,6 +102,21 @@ export const TELEMETRY_LIMITS = {
   /** Stop-to-stop estimation clamping speed bounds in km/h. */
   minEstimatedSpeedKmh: 12,
   maxEstimatedSpeedKmh: 45,
+} as const;
+
+export const PIPELINE_LIMITS = {
+  /** Maximum perpendicular distance (m) for a `/parada` stop to be considered on `GeoLinhas`. */
+  maxStopToLineMeters: 120,
+  /** Minimum arc separation (m) to treat two passes near a stop as distinct loop visits. */
+  multiPassMinArcGapMeters: 600,
+  /** Maximum footpath transfer distance (m) between Plano Piloto stops. */
+  maxTransferWalkMeters: 350,
+  /** Assumed pedestrian walking speed (meters per minute, ~4.5 km/h). */
+  walkMetersPerMin: 75,
+  /** Polyline simplification tolerance (m) inside Plano Piloto. */
+  shapeToleranceInnerMeters: 10,
+  /** Polyline simplification tolerance (m) outside Plano Piloto. */
+  shapeToleranceOuterMeters: 55,
 } as const;
 
 export interface ReferenceTrip {

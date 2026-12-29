@@ -36,7 +36,8 @@ Os dados vêm da API pública oficial da **SEMOB-DF** (validada na [Etapa 1](doc
 
 ```bash
 npm install
-npm test              # Executa testes unitários (Vitest)
+npm run data:build    # Baixa SEMOB-DF e compila public/data/plano-piloto.json
+npm test              # Executa testes unitários e de grafo (Vitest)
 npm run build         # Typecheck + build de produção (dist/)
 npm run validate:semob # Revalida ao vivo os endpoints da SEMOB-DF
 ```

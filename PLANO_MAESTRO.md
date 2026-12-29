@@ -18,7 +18,7 @@
 | # | Fase | Status | Etapa | Dificuldade | Modelo recomendado | Alternativas |
 |---|---|---|---|---|---|---|
 | 1 | 1 | [x] | Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 2 | 2 | [ ] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
+| 2 | 2 | [x] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
 | 4 | 2 | [ ] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
 | 3 | 3 | [ ] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 5 | 4 | [ ] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
@@ -44,8 +44,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 2: Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados)
-- Situação: Não iniciada
+## [x] Etapa 2: Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados)
+- Situação: Concluída
 - Depende de: etapa 1
 - Objetivo: Criar script e workflow agendado (GitHub Actions diário) que baixa os dados da SEMOB-DF, aplica o recorte do Plano Piloto (Asa Norte, Asa Sul, Eixo Monumental, Rodoviária, L2, W3, Eixão, SHLS e Setores de Clubes Norte/Sul), monta a sequência ordenada de paradas por sentido, estima tempos de deslocamento entre paradas e gera um pacote JSON compacto (catálogo + grafo de roteirização + índice de busca offline).
 - Entrega verificável: Pipeline testado cobrindo as 6 linhas-referência e os 4 trajetos típicos, pacote JSON compacto gerado e workflow diário configurado.
