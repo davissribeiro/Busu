@@ -23,7 +23,7 @@
 | 3 | 3 | [x] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 5 | 4 | [x] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 6 | 4 | [x] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
-| 7 | 5 | [ ] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
+| 7 | 5 | [x] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
 | 8 | 6 | [ ] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
 | 9 | 7 | [ ] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Hydrogen** | Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon |
 
@@ -117,8 +117,8 @@
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
-## [ ] Etapa 7: Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque)
-- Situação: Não iniciada
+## [x] Etapa 7: Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque)
+- Situação: Concluída
 - Depende de: etapa 5, etapa 6
 - Objetivo: Integrar mapa leve otimizado para WebView (Leaflet Canvas ou MapLibre + OpenStreetMap) exibindo escolha de origem/destino por toque, caminhada até o ponto, traçados da rota (incluindo destaque do ponto de baldeação), paradas relevantes e ônibus ao vivo com sentido, velocidade e idade do sinal sem engasgar no celular.
 - Entrega verificável: Mapa fluido em mobile/WebView e navegador com visualização de rota direta e integrada, seleção por toque e atualização ao vivo suave.

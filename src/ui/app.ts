@@ -12,7 +12,10 @@ import {
 } from '../core/gps-client.ts';
 import { searchOfflineIndex } from '../core/offline-search.ts';
 import {
+  applyRealtimeToRoute,
+  collectRouteLineNumbers,
   planRouteWithRealtime,
+  snapLiveBusesToGraph,
   type RealtimeRouteComparison,
 } from '../core/realtime-router.ts';
 import {
@@ -34,6 +37,7 @@ import { UserStore, type BackupImportMode } from '../core/user-store.ts';
 import type { ServiceDayType, TransitLine, TransitPattern } from '../types/transit.ts';
 import type { SavedPlace, ThemePreference, UserStoreData } from '../types/user.ts';
 import { escapeHtml, formatShortDateTimeBrt } from './dom.ts';
+import { LiveTransitMap } from './live-map.ts';
 import { openMapPointPicker } from './map-picker.ts';
 
 export type ActiveTab = 'home' | 'routes' | 'lines' | 'settings';
@@ -77,6 +81,8 @@ export class BusuApp {
   private routeComparison: RealtimeRouteComparison | null = null;
   private routeLoadingGps = false;
   private showAllAlternatives = false;
+  private selectedMapRouteId: string | null = null;
+  private routeMapExpanded = false;
 
   // Lines tab & detail state
   private lineSearchQuery = '';
@@ -85,6 +91,15 @@ export class BusuApp {
   private lineDayTab: ServiceDayType;
   private lineLiveSnapshot: LiveGpsSnapshot | null = null;
   private lineGpsLoading = false;
+  private lineMapExpanded = false;
+
+  // Persistent Leaflet Canvas map instances (re-attached across renders without flicker)
+  private routeMap: LiveTransitMap | null = null;
+  private routeMapHost: HTMLDivElement | null = null;
+  private routeMapLastKey: string | null = null;
+  private lineMap: LiveTransitMap | null = null;
+  private lineMapHost: HTMLDivElement | null = null;
+  private lineMapLastKey: string | null = null;
 
   // Settings / backup feedback
   private backupPasteText = '';
@@ -93,7 +108,23 @@ export class BusuApp {
   private toastText: string | null = null;
 
   private clockInterval: number | null = null;
+  private liveRefreshInterval: number | null = null;
+  private liveRefreshInFlight = false;
   private unsubStore: (() => void) | null = null;
+  private readonly handleOnline = () => {
+    this.isNavigatorOnline = true;
+    this.render();
+    void this.pollLiveBusesSmooth();
+  };
+  private readonly handleOffline = () => {
+    this.isNavigatorOnline = false;
+    this.render();
+  };
+  private readonly handleVisibilityChange = () => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      void this.pollLiveBusesSmooth();
+    }
+  };
 
   constructor(options: BusuAppOptions) {
     this.root = options.root;
@@ -117,19 +148,19 @@ export class BusuApp {
     });
 
     if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => {
-        this.isNavigatorOnline = true;
-        this.render();
-      });
-      window.addEventListener('offline', () => {
-        this.isNavigatorOnline = false;
-        this.render();
-      });
+      window.addEventListener('online', this.handleOnline);
+      window.addEventListener('offline', this.handleOffline);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', this.handleVisibilityChange);
+      }
       this.clockInterval = window.setInterval(() => {
         if (this.activeTab === 'home' || (this.activeTab === 'lines' && this.selectedLineNumber)) {
           this.render();
         }
       }, 30_000);
+      this.liveRefreshInterval = window.setInterval(() => {
+        void this.pollLiveBusesSmooth();
+      }, 15_000);
     }
 
     this.attachEvents();
@@ -138,8 +169,234 @@ export class BusuApp {
 
   public destroy(): void {
     this.unsubStore?.();
-    if (this.clockInterval !== null && typeof window !== 'undefined') {
-      window.clearInterval(this.clockInterval);
+    this.destroyRouteMap();
+    this.destroyLineMap();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline);
+      window.removeEventListener('offline', this.handleOffline);
+      if (this.clockInterval !== null) {
+        window.clearInterval(this.clockInterval);
+      }
+      if (this.liveRefreshInterval !== null) {
+        window.clearInterval(this.liveRefreshInterval);
+      }
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    }
+  }
+
+  private destroyRouteMap(): void {
+    this.routeMap?.destroy();
+    this.routeMap = null;
+    this.routeMapHost?.remove();
+    this.routeMapHost = null;
+    this.routeMapLastKey = null;
+  }
+
+  private destroyLineMap(): void {
+    this.lineMap?.destroy();
+    this.lineMap = null;
+    this.lineMapHost?.remove();
+    this.lineMapHost = null;
+    this.lineMapLastKey = null;
+  }
+
+  private getDefaultMapRouteOption(cmp: RealtimeRouteComparison): RouteOption | null {
+    if (
+      (cmp.recommendation === 'transfer_faster' || cmp.recommendation === 'transfer_only') &&
+      cmp.bestTransfer
+    ) {
+      return cmp.bestTransfer;
+    }
+    return cmp.bestDirect ?? cmp.bestTransfer ?? cmp.directOptions[0] ?? cmp.transferOptions[0] ?? null;
+  }
+
+  private getActiveMapRouteOption(cmp: RealtimeRouteComparison | null): RouteOption | null {
+    if (!cmp) return null;
+    const all = [...cmp.directOptions, ...cmp.transferOptions];
+    if (all.length === 0) return null;
+    if (this.selectedMapRouteId) {
+      const found = all.find((o) => o.id === this.selectedMapRouteId);
+      if (found) return found;
+    }
+    return this.getDefaultMapRouteOption(cmp);
+  }
+
+  private updateHeaderStatusInPlace(): void {
+    const slot = this.root.querySelector<HTMLElement>('[data-live-status="header"]');
+    if (slot) {
+      slot.innerHTML = this.renderStatusPill();
+    }
+  }
+
+  private async pollLiveBusesSmooth(): Promise<void> {
+    if (!this.isNavigatorOnline || this.liveRefreshInFlight) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+
+    // 1. Active route map smooth update (in-place marker movement, zero DOM rebuild)
+    if (
+      this.activeTab === 'routes' &&
+      this.routeComparison &&
+      this.selectedOrigin &&
+      this.selectedDest &&
+      this.routeMap
+    ) {
+      const lines = collectRouteLineNumbers(this.routeComparison);
+      if (lines.length === 0) return;
+      this.liveRefreshInFlight = true;
+      try {
+        const snap = await this.gps.fetchLivePositions(lines, { forceRefresh: true });
+        this.headerGps = snap;
+        if (this.activeTab !== 'routes' || !this.routeComparison || !this.routeMap) return;
+
+        const updated = applyRealtimeToRoute(
+          this.graph,
+          {
+            origin: this.selectedOrigin,
+            destination: this.selectedDest,
+            departureMin: this.routeComparison.query.departureMin,
+            dayType: this.routeComparison.query.dayType,
+            maxWalkMeters: this.userState.preferences.maxWalkMeters,
+            minTransferGainMin: this.userState.preferences.minTransferGainMin,
+          },
+          this.routeComparison.baseline,
+          snap,
+        );
+        this.routeComparison = updated;
+
+        const activeOpt = this.getActiveMapRouteOption(updated);
+        if (activeOpt) {
+          const [leg1, leg2] = activeOpt.legs;
+          const lineColors = new Map<string, 'leg1' | 'leg2'>();
+          lineColors.set(leg1.lineNumber, 'leg1');
+          if (leg2) lineColors.set(leg2.lineNumber, 'leg2');
+          const routeLines = new Set(lineColors.keys());
+          const vehicles = snap.vehicles.filter((v) => routeLines.has(v.lineNumber));
+          const snapped = updated.snappedBuses.filter((sb) => routeLines.has(sb.lineNumber));
+
+          this.routeMap.updateLiveBuses({
+            graph: this.graph,
+            vehicles,
+            snappedBuses: snapped,
+            lineColors,
+          });
+
+          const statusEl = this.root.querySelector<HTMLElement>('[data-live-status="route-map"]');
+          if (statusEl) {
+            statusEl.textContent =
+              vehicles.length > 0
+                ? `${vehicles.length} ônibus ao vivo · ${formatSignalAgeLabel(snap.freshestAgeSeconds)}`
+                : snap.badgeLabel;
+          }
+        }
+        this.updateHeaderStatusInPlace();
+      } finally {
+        this.liveRefreshInFlight = false;
+      }
+      return;
+    }
+
+    // 2. Active line detail map smooth update
+    if (this.activeTab === 'lines' && this.selectedLineNumber && this.lineMap) {
+      const ln = this.selectedLineNumber;
+      this.liveRefreshInFlight = true;
+      try {
+        const snap = await this.gps.fetchLivePositions([ln], { forceRefresh: true });
+        this.headerGps = snap;
+        if (this.activeTab !== 'lines' || this.selectedLineNumber !== ln || !this.lineMap) return;
+
+        this.lineLiveSnapshot = snap;
+        const pattern =
+          this.graph.bundle.patterns.find((p) => p.id === this.selectedPatternId) ??
+          this.graph.bundle.patterns.find((p) => p.lineNumber === ln);
+        const snapped = snapLiveBusesToGraph(this.graph, snap.vehicles);
+
+        this.lineMap.updateLiveBuses({
+          graph: this.graph,
+          vehicles: snap.vehicles,
+          snappedBuses: snapped,
+          directionFallback: pattern?.direction ?? null,
+        });
+
+        const statusEl = this.root.querySelector<HTMLElement>('[data-live-status="line-map"]');
+        if (statusEl) {
+          statusEl.textContent =
+            snap.vehicles.length > 0
+              ? `${snap.vehicles.length} ônibus ao vivo · ${formatSignalAgeLabel(snap.freshestAgeSeconds)}`
+              : snap.badgeLabel;
+        }
+        this.updateHeaderStatusInPlace();
+      } finally {
+        this.liveRefreshInFlight = false;
+      }
+    }
+  }
+
+  private syncMountedMaps(): void {
+    // 1. Route Map
+    const routeSlot = this.root.querySelector<HTMLElement>('[data-map-slot="route"]');
+    const activeRoute = this.getActiveMapRouteOption(this.routeComparison);
+    if (
+      this.activeTab === 'routes' &&
+      routeSlot &&
+      activeRoute &&
+      this.routeComparison &&
+      this.selectedOrigin &&
+      this.selectedDest
+    ) {
+      if (!this.routeMap || !this.routeMapHost) {
+        this.routeMapHost = document.createElement('div');
+        this.routeMap = new LiveTransitMap(this.routeMapHost);
+      }
+      routeSlot.innerHTML = '';
+      routeSlot.appendChild(this.routeMapHost);
+
+      const renderKey = `${activeRoute.id}|${this.selectedOrigin.lat.toFixed(4)},${this.selectedOrigin.lon.toFixed(4)}|${this.selectedDest.lat.toFixed(4)},${this.selectedDest.lon.toFixed(4)}`;
+      const shouldFit = renderKey !== this.routeMapLastKey;
+      this.routeMap.renderRoute({
+        graph: this.graph,
+        option: activeRoute,
+        origin: this.selectedOrigin,
+        destination: this.selectedDest,
+        snappedBuses: this.routeComparison.snappedBuses,
+        rawVehicles: this.routeComparison.gps.vehicles,
+        fitView: shouldFit,
+      });
+      this.routeMapLastKey = renderKey;
+      this.routeMap.invalidateSize();
+    } else if (this.routeMap) {
+      this.destroyRouteMap();
+    }
+
+    // 2. Line Detail Map
+    const lineSlot = this.root.querySelector<HTMLElement>('[data-map-slot="line"]');
+    const selectedPattern =
+      this.selectedLineNumber !== null
+        ? this.graph.bundle.patterns.find((p) => p.id === this.selectedPatternId) ??
+          this.graph.bundle.patterns.find((p) => p.lineNumber === this.selectedLineNumber)
+        : undefined;
+
+    if (this.activeTab === 'lines' && lineSlot && selectedPattern) {
+      if (!this.lineMap || !this.lineMapHost) {
+        this.lineMapHost = document.createElement('div');
+        this.lineMap = new LiveTransitMap(this.lineMapHost);
+      }
+      lineSlot.innerHTML = '';
+      lineSlot.appendChild(this.lineMapHost);
+
+      const renderKey = selectedPattern.id;
+      const shouldFit = renderKey !== this.lineMapLastKey;
+      this.lineMap.renderLine({
+        graph: this.graph,
+        pattern: selectedPattern,
+        vehicles: this.lineLiveSnapshot?.vehicles ?? [],
+        fitView: shouldFit,
+      });
+      this.lineMapLastKey = renderKey;
+      this.lineMap.invalidateSize();
+    } else if (this.lineMap) {
+      this.destroyLineMap();
     }
   }
 
@@ -221,6 +478,8 @@ export class BusuApp {
       realtimeAdjustedOptionIds: [],
       hasRealtimeAdjustments: false,
     };
+    this.selectedMapRouteId = this.getDefaultMapRouteOption(this.routeComparison)?.id ?? null;
+    this.routeMapLastKey = null;
     this.routeLoadingGps = true;
     this.showAllAlternatives = false;
     this.render();
@@ -231,6 +490,9 @@ export class BusuApp {
     });
     this.headerGps = liveResult.gps;
     this.routeComparison = liveResult;
+    if (!this.getActiveMapRouteOption(liveResult)) {
+      this.selectedMapRouteId = this.getDefaultMapRouteOption(liveResult)?.id ?? null;
+    }
     this.routeLoadingGps = false;
     this.render();
   }
@@ -242,6 +504,7 @@ export class BusuApp {
     this.activeTab = 'lines';
     this.selectedLineNumber = lineNumber;
     this.selectedPatternId = patterns[0]!.id;
+    this.lineMapLastKey = null;
     this.lineDayTab = getBrasiliaNow().dayType;
     this.lineLiveSnapshot = null;
     this.lineGpsLoading = true;
@@ -623,6 +886,43 @@ export class BusuApp {
       ? `<span class="xs muted">Atualizando GPS ao vivo…</span>`
       : `<span class="xs muted">${escapeHtml(cmp.gps.badgeLabel)} · saída ${formatMinutesAsTime(cmp.query.departureMin)} (${formatDayTypeLabel(cmp.query.dayType)})</span>`;
 
+    const activeMapRoute = this.getActiveMapRouteOption(cmp);
+    const activeRouteLines = new Set(activeMapRoute?.legs.map((l) => l.lineNumber) ?? []);
+    const activeLiveCount = cmp.gps.vehicles.filter((v) => activeRouteLines.has(v.lineNumber)).length;
+    const routeMapStatusText = this.routeLoadingGps
+      ? 'Atualizando GPS…'
+      : activeLiveCount > 0
+        ? `${activeLiveCount} ônibus ao vivo · ${formatSignalAgeLabel(cmp.gps.freshestAgeSeconds)}`
+        : cmp.gps.badgeLabel;
+
+    const mapSwitchButtons =
+      cmp.bestDirect && cmp.bestTransfer
+        ? `
+          <div class="segmented" role="group" aria-label="Alternar traçado no mapa">
+            <button type="button" class="${activeMapRoute?.id === cmp.bestDirect.id ? 'active' : ''}" data-action="select-map-route" data-route-id="${escapeHtml(cmp.bestDirect.id)}">Direto (${cmp.bestDirect.totalDurationMin}m)</button>
+            <button type="button" class="${activeMapRoute?.id === cmp.bestTransfer.id ? 'active' : ''}" data-action="select-map-route" data-route-id="${escapeHtml(cmp.bestTransfer.id)}">1 integração (${cmp.bestTransfer.totalDurationMin}m)</button>
+          </div>
+        `
+        : '';
+
+    const routeMapHtml = activeMapRoute
+      ? `
+        <section class="card map-card" id="busu-route-map-card">
+          <div class="map-card-head">
+            <div style="min-width:0;">
+              <h3>Mapa ao vivo da rota</h3>
+              <div class="xs muted" data-live-status="route-map">${escapeHtml(routeMapStatusText)}</div>
+            </div>
+            <div class="map-card-tools">
+              ${mapSwitchButtons}
+              <button type="button" class="icon-btn" data-action="toggle-route-map-size" title="${this.routeMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}" aria-label="${this.routeMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}">${this.routeMapExpanded ? '⤡' : '⤢'}</button>
+            </div>
+          </div>
+          <div class="map-slot ${this.routeMapExpanded ? 'expanded' : ''}" data-map-slot="route"></div>
+        </section>
+      `
+      : '';
+
     const compareCards = `
       <div class="compare-grid">
         ${
@@ -631,6 +931,8 @@ export class BusuApp {
                 cmp.bestDirect,
                 'Melhor ônibus direto',
                 cmp.recommendation === 'direct',
+                null,
+                activeMapRoute?.id === cmp.bestDirect.id,
               )
             : `<article class="route-card"><div class="route-card-head"><strong>Ônibus direto</strong></div><p class="small muted" style="margin:0;">Nenhuma linha direta disponível neste horário.</p></article>`
         }
@@ -641,6 +943,7 @@ export class BusuApp {
                 'Melhor com 1 integração',
                 cmp.recommendation === 'transfer_faster' || cmp.recommendation === 'transfer_only',
                 cmp.timeSavedWithTransferMin,
+                activeMapRoute?.id === cmp.bestTransfer.id,
               )
             : `<article class="route-card"><div class="route-card-head"><strong>1 integração</strong></div><p class="small muted" style="margin:0;">Nenhuma combinação com 1 baldeação superou o trajeto direto.</p></article>`
         }
@@ -664,8 +967,8 @@ export class BusuApp {
             ${
               this.showAllAlternatives
                 ? `<div class="stack">
-                    ${extraDirect.map((o) => this.renderRouteOptionCard(o, 'Direto alternativo', false)).join('')}
-                    ${extraTransfer.map((o) => this.renderRouteOptionCard(o, 'Integração alternativa', false)).join('')}
+                    ${extraDirect.map((o) => this.renderRouteOptionCard(o, 'Direto alternativo', false, null, activeMapRoute?.id === o.id)).join('')}
+                    ${extraTransfer.map((o) => this.renderRouteOptionCard(o, 'Integração alternativa', false, null, activeMapRoute?.id === o.id)).join('')}
                   </div>`
                 : ''
             }
@@ -684,6 +987,7 @@ export class BusuApp {
         ${gpsNote}
       </section>
 
+      ${routeMapHtml}
       ${compareCards}
       ${extrasHtml}
     `;
@@ -694,6 +998,7 @@ export class BusuApp {
     heading: string,
     isRecommended: boolean,
     savedMin?: number | null,
+    isShownOnMap = false,
   ): string {
     const [leg1, leg2] = opt.legs;
     const isRealtime = opt.legs.some((l) => l.isRealtimeAdjusted);
@@ -704,7 +1009,7 @@ export class BusuApp {
         : '';
 
     return `
-      <article class="route-card ${isRecommended ? 'recommended' : ''}">
+      <article class="route-card ${isRecommended ? 'recommended' : ''} ${isShownOnMap ? 'map-selected' : ''}">
         <div class="route-card-head">
           <div>
             <div class="xs muted" style="font-weight:700;text-transform:uppercase;">${escapeHtml(heading)}</div>
@@ -714,6 +1019,13 @@ export class BusuApp {
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.3rem;">
             ${isRecommended ? `<span class="xs" style="color:var(--ok);font-weight:800;">★ Recomendada</span>` : ''}
             ${savingsPill}
+            <button
+              type="button"
+              class="btn btn-ghost map-select-btn ${isShownOnMap ? 'active' : ''}"
+              data-action="select-map-route"
+              data-route-id="${escapeHtml(opt.id)}"
+              data-scroll-map="true"
+            >${isShownOnMap ? '🗺️ No mapa' : '🗺️ Ver no mapa'}</button>
           </div>
         </div>
 
@@ -909,6 +1221,25 @@ export class BusuApp {
         </div>
       </section>
 
+      <section class="card map-card" id="busu-line-map-card">
+        <div class="map-card-head">
+          <div style="min-width:0;">
+            <h3>Mapa da linha e ônibus ao vivo</h3>
+            <div class="xs muted" data-live-status="line-map">${
+              this.lineGpsLoading
+                ? 'Atualizando GPS…'
+                : liveBuses.length > 0
+                  ? `${liveBuses.length} ônibus ao vivo · ${formatSignalAgeLabel(this.lineLiveSnapshot?.freshestAgeSeconds ?? null)}`
+                  : escapeHtml(this.lineLiveSnapshot?.badgeLabel ?? 'Horário programado')
+            }</div>
+          </div>
+          <div class="map-card-tools">
+            <button type="button" class="icon-btn" data-action="toggle-line-map-size" title="${this.lineMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}" aria-label="${this.lineMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}">${this.lineMapExpanded ? '⤡' : '⤢'}</button>
+          </div>
+        </div>
+        <div class="map-slot ${this.lineMapExpanded ? 'expanded' : ''}" data-map-slot="line"></div>
+      </section>
+
       <section class="card">
         <div class="card-title-row">
           <h3>Grade de horários</h3>
@@ -941,7 +1272,7 @@ export class BusuApp {
       <section class="card">
         <div class="card-title-row">
           <h3>Paradas no Plano Piloto (${pattern.stops.length})</h3>
-          <span class="xs muted">Tempo estimado desde o terminal</span>
+          <span class="xs muted">Toque na parada para focar no mapa</span>
         </div>
         <div class="stops-timeline">
           ${pattern.stops
@@ -952,10 +1283,17 @@ export class BusuApp {
               return `
                 <div class="stop-row">
                   <span class="stop-offset">+${ps.offsetMin} min</span>
-                  <div class="list-item-main">
+                  <button
+                    type="button"
+                    class="stop-focus-btn list-item-main"
+                    data-action="focus-stop"
+                    data-lat="${stop.lat}"
+                    data-lon="${stop.lon}"
+                    title="Centralizar esta parada no mapa"
+                  >
                     <span class="list-item-title" style="font-size:0.86rem;">${escapeHtml(stop.name)}</span>
                     <span class="list-item-sub">Parada #${stop.id} · ${formatDistanceLabel(ps.distMeters)}</span>
-                  </div>
+                  </button>
                   <button
                     type="button"
                     class="icon-btn ${isStopFav ? 'fav-active' : ''}"
@@ -1109,6 +1447,10 @@ export class BusuApp {
     const activeInputId = activeEl?.id || activeEl?.getAttribute('data-input') || null;
     const selStart = activeEl && 'selectionStart' in activeEl ? activeEl.selectionStart : null;
 
+    // Detach live Leaflet map hosts before replacing innerHTML so tiles, zoom and markers persist smoothly
+    this.routeMapHost?.remove();
+    this.lineMapHost?.remove();
+
     let bodyHtml = '';
     if (this.activeTab === 'home') bodyHtml = this.renderHomeTab();
     else if (this.activeTab === 'routes') bodyHtml = this.renderRoutesTab();
@@ -1125,7 +1467,7 @@ export class BusuApp {
             </div>
           </div>
           <div class="topbar-right">
-            ${this.renderStatusPill()}
+            <span data-live-status="header">${this.renderStatusPill()}</span>
             ${this.renderThemeButton()}
           </div>
         </header>
@@ -1160,6 +1502,7 @@ export class BusuApp {
     `;
 
     this.renderAutocompleteMenu();
+    this.syncMountedMaps();
 
     if (activeInputId) {
       const target =
@@ -1222,6 +1565,7 @@ export class BusuApp {
         }
         case 'select-pattern': {
           this.selectedPatternId = btn.getAttribute('data-pattern');
+          this.lineMapLastKey = null;
           this.render();
           break;
         }
@@ -1243,6 +1587,40 @@ export class BusuApp {
                 this.render();
               }
             });
+          }
+          break;
+        }
+        case 'select-map-route': {
+          const rid = btn.getAttribute('data-route-id');
+          if (rid) {
+            this.selectedMapRouteId = rid;
+            this.render();
+            if (btn.getAttribute('data-scroll-map') === 'true') {
+              const mapCard = this.root.querySelector<HTMLElement>('#busu-route-map-card');
+              mapCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }
+          break;
+        }
+        case 'toggle-route-map-size': {
+          this.routeMapExpanded = !this.routeMapExpanded;
+          this.render();
+          this.routeMap?.invalidateSize();
+          break;
+        }
+        case 'toggle-line-map-size': {
+          this.lineMapExpanded = !this.lineMapExpanded;
+          this.render();
+          this.lineMap?.invalidateSize();
+          break;
+        }
+        case 'focus-stop': {
+          const lat = Number(btn.getAttribute('data-lat'));
+          const lon = Number(btn.getAttribute('data-lon'));
+          if (Number.isFinite(lat) && Number.isFinite(lon) && this.lineMap) {
+            this.lineMap.focusPoint(lat, lon, 16);
+            const mapCard = this.root.querySelector<HTMLElement>('#busu-line-map-card');
+            mapCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
           break;
         }

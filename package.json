@@ -16,11 +16,13 @@
     "cap:sync": "cap sync"
   },
   "dependencies": {
-    "@capacitor/core": "^7.4.0"
+    "@capacitor/core": "^7.4.0",
+    "leaflet": "^1.9.4"
   },
   "devDependencies": {
     "@capacitor/android": "^7.4.0",
     "@capacitor/cli": "^7.4.0",
+    "@types/leaflet": "^1.9.23",
     "typescript": "^5.8.2",
     "vite": "^6.3.5",
     "vitest": "^3.2.4"

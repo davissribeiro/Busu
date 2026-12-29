@@ -1,5 +1,5 @@
 // Lightweight offline-first Service Worker for Busu (relative-path safe for GitHub Pages /Busu/)
-const CACHE_NAME = 'busu-shell-v1';
+const CACHE_NAME = 'busu-shell-v2';
 const PRECACHE_URLS = ['./', './index.html', './data/plano-piloto.json', './data/plano-piloto-meta.json'];
 
 self.addEventListener('install', (event) => {
@@ -27,12 +27,33 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never cache live GPS requests or external geocoding APIs
+  // Never cache live GPS requests or external geocoding/tile APIs
   if (url.origin !== self.location.origin || url.pathname.includes('/api/semob')) {
     return;
   }
 
-  // Stale-while-revalidate for same-origin app shell & Plano Piloto bundle
+  // Network-first for HTML navigations so deployments never serve stale hashed JS/CSS pointers
+  const isHtmlNav =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html');
+
+  if (isHtmlNav) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html'))),
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for immutable hashed assets & Plano Piloto bundle
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
