@@ -20,7 +20,7 @@
 | 1 | 1 | [x] | Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 2 | 2 | [x] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
 | 4 | 2 | [x] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
-| 3 | 3 | [ ] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 3 | 3 | [x] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 5 | 4 | [ ] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 6 | 4 | [ ] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
 | 7 | 5 | [ ] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
@@ -73,8 +73,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 3: Motor de roteirização com integração (direto vs. baldeação) e busca de endereços
-- Situação: Não iniciada
+## [x] Etapa 3: Motor de roteirização com integração (direto vs. baldeação) e busca de endereços
+- Situação: Concluída
 - Depende de: etapa 2
 - Objetivo: Implementar motor local de roteirização (estilo RAPTOR) rodando no aparelho sobre o grafo do Plano Piloto (funciona offline por horário programado), comparando ônibus direto vs. 1 integração (caminhada, espera, tempo de viagem, margem mínima de troca e tempo ganho explícito), além de busca de origem/destino por texto (quadras e pontos de Brasília + Nominatim/Photon) e seleção no mapa.
 - Entrega verificável: Motor de rotas e geocodificação validados por testes automatizados nos 4 trajetos típicos (SQN 411 para Min. Comunicações, Min. Comunicações para APCEF, SQN 411 para Santa Lúcia Sul, Clube da Aeronáutica para SQN 411).
