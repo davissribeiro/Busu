@@ -131,8 +131,8 @@
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
-## [ ] Etapa 8: Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release
-- Situação: Não iniciada
+## [x] Etapa 8: Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release
+- Situação: Concluída
 - Depende de: etapa 7
 - Objetivo: Configurar o app Android via Capacitor (permissões de geolocalização e CapacitorHttp), applicationId fixo, android:exported="true", versionCode crescente, versionName igual à tag semver limpa (vX.Y.Z), gerar keystore dedicada para backup do usuário fora da VM e criar workflows de GitHub Pages (web) e Release Android assinada via Secrets (ANDROID_KEYSTORE_*) publicando 1 único APK universal com conferência de SHA-256.
 - Entrega verificável: Workflows de Web e APK Release funcionando, conferência via keytool -printcert -jarfile e 1ª release v0.1.0 publicada na main.
