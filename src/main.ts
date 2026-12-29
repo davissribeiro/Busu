@@ -1,54 +1,41 @@
 import './style.css';
-import { APP_IDENTITY, REFERENCE_LINES, REFERENCE_TRIPS } from './config/semob';
-import type { TransitBundleStats } from './types/transit';
+import { loadTransitBundle } from './core/transit-loader.ts';
+import { BusuApp } from './ui/app.ts';
 
-const app = document.querySelector<HTMLDivElement>('#app');
+const root = document.querySelector<HTMLDivElement>('#app');
 
-interface BundleMetaPreview {
-  generatedAtIso: string;
-  gzipBytes: number;
-  stats: TransitBundleStats;
-}
-
-function renderShell(meta?: BundleMetaPreview): void {
-  if (!app) return;
-
-  const statsSummary = meta
-    ? `${meta.stats.totalLines} linhas · ${meta.stats.totalStops} paradas · ${meta.stats.totalSearchEntries} locais offline (${Math.round(meta.gzipBytes / 1024)} KB gzip)`
-    : 'Catálogo, grafo local e índice de busca offline do Plano Piloto prontos.';
-
-  app.innerHTML = `
-    <main class="shell">
-      <header class="header">
-        <h1 class="brand">${APP_IDENTITY.appName}</h1>
-        <span class="badge">Etapa 2 · Grafo Plano Piloto</span>
-      </header>
-
+if (root) {
+  root.innerHTML = `
+    <main class="main-content" style="max-width:440px;margin:2rem auto;text-align:center;">
       <section class="card">
-        <h2>Ônibus no Plano Piloto (DF)</h2>
-        <p class="muted">${statsSummary}</p>
-        <div class="chips" aria-label="Linhas-referência validadas">
-          ${REFERENCE_LINES.map((line) => `<span class="chip">${line}</span>`).join('')}
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>Trajetos-referência validados no grafo</h2>
-        <ul class="muted" style="margin: 0.5rem 0 0; padding-left: 1.15rem;">
-          ${REFERENCE_TRIPS.map((trip) => `<li>${trip.label}</li>`).join('')}
-        </ul>
+        <h1 class="brand" style="margin-bottom:0.35rem;">Busu</h1>
+        <p class="small muted" style="margin:0;">Carregando catálogo e grafo do Plano Piloto…</p>
       </section>
     </main>
   `;
+
+  loadTransitBundle()
+    .then(({ graph, loadedFromCache }) => {
+      new BusuApp({ root, graph, loadedFromCache });
+    })
+    .catch((err) => {
+      const msg = err instanceof Error ? err.message : 'Erro desconhecido';
+      root.innerHTML = `
+        <main class="main-content" style="max-width:440px;margin:2rem auto;">
+          <section class="card">
+            <h1 class="brand">Busu</h1>
+            <div class="alert error" style="margin-top:0.75rem;">${msg}</div>
+          </section>
+        </main>
+      `;
+    });
 }
 
-renderShell();
-
-fetch('./data/plano-piloto-meta.json')
-  .then((res) => (res.ok ? (res.json() as Promise<BundleMetaPreview>) : undefined))
-  .then((meta) => {
-    if (meta?.stats) renderShell(meta);
-  })
-  .catch(() => {
-    // Graceful silent fallback when rendered without static server
+// Register relative-path offline Service Worker on Web (GitHub Pages subpath-safe)
+if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Non-fatal in restricted or dev environments
+    });
   });
+}

@@ -22,7 +22,7 @@
 | 4 | 2 | [x] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
 | 3 | 3 | [x] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 5 | 4 | [x] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 6 | 4 | [ ] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
+| 6 | 4 | [x] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
 | 7 | 5 | [ ] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
 | 8 | 6 | [ ] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
 | 9 | 7 | [ ] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Hydrogen** | Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon |
@@ -103,8 +103,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 6: Interface mobile-first, busca comparativa de rotas e horários
-- Situação: Não iniciada
+## [x] Etapa 6: Interface mobile-first, busca comparativa de rotas e horários
+- Situação: Concluída
 - Depende de: etapa 3, etapa 4
 - Objetivo: Construir interface limpa e responsiva (360-412px, claro/escuro, caminhos relativos) focada em agilidade: tela inicial com lugares/trajetos rápidos e linhas favoritas, busca de origem/destino por texto ou mapa, cards comparativos destacando ônibus direto vs. 1 integração com tempo ganho, e tela de linha com contagem regressiva da próxima partida, abas Útil/Sáb/Dom e backup JSON.
 - Entrega verificável: Fluxo completo de telas no mobile e desktop com navegação intuitiva, contraste acessível e uso offline transparente para horários e rotas programadas.
