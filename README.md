@@ -1,10 +1,26 @@
 # Busu
 
-App leve, rápido e mobile-first para acompanhar **linhas, horários e GPS ao vivo dos ônibus do Distrito Federal (DF)** — feito para resolver a navegação confusa do DF no Ponto e a instabilidade do Moovit, começando pelas linhas e corredores que você realmente usa no dia a dia.
+App leve, rápido e mobile-first (Web + Android APK via Capacitor) para acompanhar **linhas, horários, rotas com integração e GPS ao vivo dos ônibus no Plano Piloto (DF)** — feito para resolver a navegação confusa do DF no Ponto e a instabilidade do Moovit.
+
+## Escopo da v1
+
+- **Área coberta:** Plano Piloto (Asa Norte, Asa Sul, Eixo Monumental, Esplanada, Rodoviária, L2, W3, Eixão, SHLS e Setores de Clubes Norte/Sul).
+- **Modal:** somente ônibus (sem Metrô-DF na v1).
+- **Rotas com integração:** busca de origem e destino por **endereço/lugar** e por **toque no mapa**, comparando **ônibus direto vs. 1 integração** com destaque explícito do **tempo ganho**.
+- **Online vs. offline:**
+  - **Online:** GPS ao vivo dos ônibus (com idade do sinal) + ajuste de espera em tempo real nas rotas.
+  - **Offline:** catálogo local de linhas, paradas, horários programados e cálculo de rotas pelos horários oficiais.
+- **Casos de teste reais (referência da v1):**
+  - **Linhas:** `116.1`, `0.011`, `0.032`, `0.031`, `104.1`, `605.1`
+  - **Trajetos:**
+    1. SQN 411 Norte → Ministério das Comunicações
+    2. Ministério das Comunicações → APCEF (Asa Norte)
+    3. SQN 411 Norte → Hospital Santa Lúcia Sul
+    4. Clube da Aeronáutica → SQN 411 Norte
 
 ## Fonte de dados (aberta e pública)
 
-Os dados são obtidos diretamente dos serviços públicos da **SEMOB-DF** (GeoServer WFS):
+Os dados vêm dos serviços públicos da **SEMOB-DF** (GeoServer WFS):
 - Base WFS: `https://geoserver.semob.df.gov.br/geoserver/semob/ows`
 - GPS ao vivo: `semob:ultima_posicao` (com filtro `cql_filter` por linha)
 - Horários: `semob:Horários das Linhas`

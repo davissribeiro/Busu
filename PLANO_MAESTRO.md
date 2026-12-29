@@ -1,4 +1,4 @@
-# Plano Maestro: Busu — App de Ônibus do DF (Horários e GPS ao Vivo)
+# Plano Maestro: Busu — Ônibus no Plano Piloto (Horários, GPS ao Vivo e Integração)
 
 > Gerado com base nos benchmarks reais do Maestro. Nível de raciocínio (Low/Medium/High): não há dados de benchmark suficientes para recomendar um nível específico; os placares abaixo mostram o esforço que cada fonte mediu.
 
@@ -17,22 +17,23 @@
 
 | # | Fase | Status | Etapa | Dificuldade | Modelo recomendado | Alternativas |
 |---|---|---|---|---|---|---|
-| 1 | 1 | [ ] | Validação das APIs da SEMOB-DF e arquitetura base do Busu | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 2 | 2 | [ ] | Pipeline de catálogo estático (linhas, horários, paradas e traçados) | Intermediária | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
-| 3 | 2 | [ ] | Favoritos, grupos de linhas, schemaVersion e backup JSON | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
-| 4 | 3 | [ ] | Cliente de GPS ao vivo, filtragem de telemetria e estimativa de chegada | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 5 | 3 | [ ] | Interface mobile-first, navegação rápida e visualização de horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
-| 6 | 4 | [ ] | Mapa interativo ao vivo (linha única e grupos de linhas) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
-| 7 | 5 | [ ] | Empacotamento Android, assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
-| 8 | 6 | [ ] | Validação final, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Hydrogen** | Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon |
+| 1 | 1 | [ ] | Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 2 | 2 | [ ] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
+| 4 | 2 | [ ] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
+| 3 | 3 | [ ] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 5 | 4 | [ ] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 6 | 4 | [ ] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
+| 7 | 5 | [ ] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
+| 8 | 6 | [ ] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
+| 9 | 7 | [ ] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Hydrogen** | Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon |
 
 ## Detalhamento
 
-## [ ] Etapa 1: Validação das APIs da SEMOB-DF e arquitetura base do Busu
+## [ ] Etapa 1: Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base
 - Situação: Não iniciada
 - Depende de: nenhuma etapa
-- Objetivo: Validar os endpoints públicos do GeoServer da SEMOB-DF (ultima_posicao, Horários das Linhas, Linhas de onibus e Paradas de onibus), mapear schemas, filtros cql_filter e comportamento de CORS, definir a arquitetura offline-first e inicializar o repositório base (Vite + TypeScript + Capacitor + testes + .gitignore Android).
-- Entrega verificável: Relatório técnico dos endpoints validados, estrutura base rodando com testes e .gitignore com *.apk, *.aab, *.jks e *.keystore.
+- Objetivo: Validar os endpoints públicos do GeoServer da SEMOB-DF (ultima_posicao, Horários das Linhas, Linhas de onibus, Paradas de onibus) usando as 6 linhas-referência (116.1, 0.011, 0.032, 0.031, 104.1, 605.1), verificar disponibilidade de tempos entre paradas/GTFS e comportamento de CORS, definir a arquitetura offline-first (catálogo + grafo local + GPS online) e inicializar o repositório base (Vite + TypeScript + Capacitor + testes + .gitignore Android).
+- Entrega verificável: Relatório técnico validado com payloads reais das 6 linhas, decisão fechada sobre tempos entre paradas e proxy/CORS na Web, e projeto base rodando testes com .gitignore (*.apk, *.aab, *.jks, *.keystore).
 - Tipo de trabalho: Programação e engenharia de software
 - Dificuldade: Complexa
 - Onde roda: Agente no repositório
@@ -43,13 +44,13 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 2: Pipeline de catálogo estático (linhas, horários, paradas e traçados)
+## [ ] Etapa 2: Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados)
 - Situação: Não iniciada
 - Depende de: etapa 1
-- Objetivo: Criar script e workflow agendado (GitHub Actions) que baixa, limpa, normaliza e compacta linhas, tabelas de horários (dias úteis, sábado, domingo), paradas e traçados da SEMOB-DF em JSONs leves com índice de busca para consulta instantânea e suporte offline.
-- Entrega verificável: Script de extração e compactação com testes unitários, catálogo JSON gerado e workflow diário configurado.
+- Objetivo: Criar script e workflow agendado (GitHub Actions diário) que baixa os dados da SEMOB-DF, aplica o recorte do Plano Piloto (Asa Norte, Asa Sul, Eixo Monumental, Rodoviária, L2, W3, Eixão, SHLS e Setores de Clubes Norte/Sul), monta a sequência ordenada de paradas por sentido, estima tempos de deslocamento entre paradas e gera um pacote JSON compacto (catálogo + grafo de roteirização + índice de busca offline).
+- Entrega verificável: Pipeline testado cobrindo as 6 linhas-referência e os 4 trajetos típicos, pacote JSON compacto gerado e workflow diário configurado.
 - Tipo de trabalho: Dados e pesquisa
-- Dificuldade: Intermediária
+- Dificuldade: Complexa
 - Onde roda: Agente no repositório
 - Modelo recomendado: Gemini 4 Carbon
 - Motivo: indicada no plano (Placares divididos)
@@ -57,11 +58,11 @@
 - Alternativas: Gemini 4 Neon, Gemini Helium, Claude Opus 5.5
 - Placares: LiveBench 2.0 · Data Analysis: Gemini 4 Carbon 86.5, Gemini 4 Neon 85.3, Gemini 4 Hydrogen 83.2 | LiveBench 2.0 · Research: Gemini 4 Neon 94.5, Gemini 4 Carbon 92.5, Gemini Helium 91.4
 
-## [ ] Etapa 3: Favoritos, grupos de linhas, schemaVersion e backup JSON
+## [ ] Etapa 4: Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON)
 - Situação: Não iniciada
 - Depende de: etapa 1
-- Objetivo: Implementar a camada de persistência local dos dados do usuário (linhas favoritas, grupos personalizados como Ida e Volta, paradas salvas e preferências) com versionamento de schema (schemaVersion), migrações seguras e exportação/importação completa em JSON.
-- Entrega verificável: Módulo de persistência com migração de schema, backup/restauração JSON validado e testes unitários.
+- Objetivo: Implementar persistência local dos dados do usuário (lugares salvos como Casa e Trabalho, trajetos frequentes, linhas e paradas favoritas e preferências como ganho mínimo de tempo para sugerir baldeação) com versionamento de schema (schemaVersion), migrações seguras e exportação/importação completa em JSON.
+- Entrega verificável: Módulo de persistência com migração de schema, exportação/importação JSON validada e testes unitários.
 - Tipo de trabalho: Programação e engenharia de software
 - Dificuldade: Intermediária
 - Onde roda: Agente no repositório
@@ -72,11 +73,11 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 4: Cliente de GPS ao vivo, filtragem de telemetria e estimativa de chegada
+## [ ] Etapa 3: Motor de roteirização com integração (direto vs. baldeação) e busca de endereços
 - Situação: Não iniciada
 - Depende de: etapa 2
-- Objetivo: Integrar o rastreamento em tempo real via semob:ultima_posicao com cql_filter apenas para as linhas acompanhadas, usando Capacitor HTTP nativo no Android (sem CORS) e proxy leve opcional na Web, descartando pings antigos (>5 min) ou ônibus fora de linha, estimando distância no trajeto e aplicando fallback gracioso para horários programados quando a SEMOB oscilar.
-- Entrega verificável: Serviço de telemetria ao vivo com polling controlado, indicador de idade do sinal GPS, fallback em falhas e testes unitários com payloads reais.
+- Objetivo: Implementar motor local de roteirização (estilo RAPTOR) rodando no aparelho sobre o grafo do Plano Piloto (funciona offline por horário programado), comparando ônibus direto vs. 1 integração (caminhada, espera, tempo de viagem, margem mínima de troca e tempo ganho explícito), além de busca de origem/destino por texto (quadras e pontos de Brasília + Nominatim/Photon) e seleção no mapa.
+- Entrega verificável: Motor de rotas e geocodificação validados por testes automatizados nos 4 trajetos típicos (SQN 411 para Min. Comunicações, Min. Comunicações para APCEF, SQN 411 para Santa Lúcia Sul, Clube da Aeronáutica para SQN 411).
 - Tipo de trabalho: Programação e engenharia de software
 - Dificuldade: Complexa
 - Onde roda: Agente no repositório
@@ -87,11 +88,26 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 5: Interface mobile-first, navegação rápida e visualização de horários
+## [ ] Etapa 5: Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas
 - Situação: Não iniciada
-- Depende de: etapa 2, etapa 3
-- Objetivo: Construir a interface limpa e responsiva (360-412px, claro/escuro) com foco em velocidade no ponto: tela inicial Meus Ônibus com contagem regressiva da próxima partida, busca instantânea por número ou destino, abas claras de horários (Útil/Sáb/Dom) e gestão simples de favoritos, grupos e backup JSON.
-- Entrega verificável: Fluxo completo de telas no navegador mobile e desktop com caminhos relativos, contraste acessível e zero dependência de navegação confusa.
+- Depende de: etapa 3
+- Objetivo: Integrar consulta ao vivo em semob:ultima_posicao com cql_filter apenas das linhas da rota ou tela atual, usando CapacitorHttp nativo no Android (sem CORS) e proxy leve gratuito na Web, descartando veículos sem linha ou sinal antigo (>5 min), exibindo idade do sinal GPS e ajustando o tempo de espera das opções direta e com baldeação pela posição real dos ônibus, com fallback claro para horário programado quando offline.
+- Entrega verificável: Serviço de telemetria ao vivo com ajuste em tempo real de espera/baldeação, selo claro de online/offline/idade do sinal e testes com payloads reais da SEMOB.
+- Tipo de trabalho: Programação e engenharia de software
+- Dificuldade: Complexa
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: indicada no plano (Placares divididos)
+- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
+- Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
+- Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
+
+## [ ] Etapa 6: Interface mobile-first, busca comparativa de rotas e horários
+- Situação: Não iniciada
+- Depende de: etapa 3, etapa 4
+- Objetivo: Construir interface limpa e responsiva (360-412px, claro/escuro, caminhos relativos) focada em agilidade: tela inicial com lugares/trajetos rápidos e linhas favoritas, busca de origem/destino por texto ou mapa, cards comparativos destacando ônibus direto vs. 1 integração com tempo ganho, e tela de linha com contagem regressiva da próxima partida, abas Útil/Sáb/Dom e backup JSON.
+- Entrega verificável: Fluxo completo de telas no mobile e desktop com navegação intuitiva, contraste acessível e uso offline transparente para horários e rotas programadas.
 - Tipo de trabalho: Interfaces, design e web
 - Dificuldade: Intermediária
 - Onde roda: Agente no repositório
@@ -101,11 +117,11 @@
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
-## [ ] Etapa 6: Mapa interativo ao vivo (linha única e grupos de linhas)
+## [ ] Etapa 7: Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque)
 - Situação: Não iniciada
-- Depende de: etapa 4, etapa 5
-- Objetivo: Integrar mapa leve (Leaflet ou MapLibre com OpenStreetMap) mostrando traçado Ida/Volta, paradas, localização opcional do usuário e ônibus ao vivo com sentido, velocidade e idade do sinal, permitindo acompanhar múltiplas linhas de um grupo ao mesmo tempo no mesmo mapa.
-- Entrega verificável: Mapa responsivo e fluido no mobile e web, troca instantânea de sentido e atualização em tempo real sem travar a interface.
+- Depende de: etapa 5, etapa 6
+- Objetivo: Integrar mapa leve otimizado para WebView (Leaflet Canvas ou MapLibre + OpenStreetMap) exibindo escolha de origem/destino por toque, caminhada até o ponto, traçados da rota (incluindo destaque do ponto de baldeação), paradas relevantes e ônibus ao vivo com sentido, velocidade e idade do sinal sem engasgar no celular.
+- Entrega verificável: Mapa fluido em mobile/WebView e navegador com visualização de rota direta e integrada, seleção por toque e atualização ao vivo suave.
 - Tipo de trabalho: Interfaces, design e web
 - Dificuldade: Complexa
 - Onde roda: Agente no repositório
@@ -115,11 +131,11 @@
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
-## [ ] Etapa 7: Empacotamento Android, assinatura fixa (ANDROIDKEYSTORE) e 1ª Release
+## [ ] Etapa 8: Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release
 - Situação: Não iniciada
-- Depende de: etapa 6
-- Objetivo: Configurar o app Android via Capacitor com applicationId fixo, android:exported="true", versionCode crescente, versionName igual à tag semver limpa (vX.Y.Z), gerar keystore dedicada para backup do usuário fora da VM e criar workflows de GitHub Pages (web) e Release Android assinada via Secrets (ANDROID_KEYSTORE_*) publicando 1 único APK universal com conferência de SHA-256.
-- Entrega verificável: Workflows de Web e APK Release funcionando, verificação via keytool -printcert -jarfile e 1ª release v0.1.0 publicada na main.
+- Depende de: etapa 7
+- Objetivo: Configurar o app Android via Capacitor (permissões de geolocalização e CapacitorHttp), applicationId fixo, android:exported="true", versionCode crescente, versionName igual à tag semver limpa (vX.Y.Z), gerar keystore dedicada para backup do usuário fora da VM e criar workflows de GitHub Pages (web) e Release Android assinada via Secrets (ANDROID_KEYSTORE_*) publicando 1 único APK universal com conferência de SHA-256.
+- Entrega verificável: Workflows de Web e APK Release funcionando, conferência via keytool -printcert -jarfile e 1ª release v0.1.0 publicada na main.
 - Tipo de trabalho: Aplicativos para celular
 - Dificuldade: Intermediária
 - Onde roda: Agente no repositório
@@ -129,11 +145,11 @@
 - Placares: Android Bench 2.0 · Taxa de aprovação: Gemini 4 Neon 33.3 (xhigh), Gemini 4 Hydrogen 28.7 (xhigh)
 - Avisos: Sem medição comparável: Gemini 4 Carbon, Gemini Helium, Claude Opus 5.5, Claude Sonnet 5.5
 
-## [ ] Etapa 8: Validação final, ícone 512x512 e preparação para cadastro no HubIA
+## [ ] Etapa 9: Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA
 - Situação: Não iniciada
-- Depende de: etapa 7
-- Objetivo: Executar validação ponta a ponta no Android e Web, criar ícone 512x512 do Busu, finalizar README e gerar o trecho pronto de metadados (www/apps.json e PROJETOS.md) e prompt para o usuário cadastrar o Busu no repositório hub-ia sem alterar arquivos fora deste projeto.
-- Entrega verificável: Testes e builds verdes, ícone 512x512 no repositório, README pronto e prompt de integração no HubIA entregue.
+- Depende de: etapa 8
+- Objetivo: Validar ponta a ponta os 4 trajetos típicos no Android e Web (online e offline), criar ícone 512x512 do Busu, finalizar README e preparar o trecho pronto de metadados (www/apps.json e PROJETOS.md) e prompt para o usuário cadastrar o Busu no repositório hub-ia sem alterar arquivos fora deste projeto.
+- Entrega verificável: Testes e builds verdes, ícone 512x512 no repositório, README completo e prompt pronto para integração no HubIA.
 - Tipo de trabalho: Revisão e escrita de texto
 - Dificuldade: Simples
 - Onde roda: Agente no repositório
