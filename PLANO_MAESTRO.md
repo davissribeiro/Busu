@@ -212,8 +212,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 14: Validação final da revisão, build Web/Android e release v0.2.0
-- Situação: Não iniciada
+## [x] Etapa 14: Validação final da revisão, build Web/Android e release v0.2.0
+- Situação: Concluída
 - Depende de: etapa 10, etapa 12, etapa 13
 - Objetivo: Executar validação completa da revisão (testes unitários, E2E dos 4 trajetos típicos, build Web e sincronização Android Capacitor), incrementar versionCode e preparar release v0.2.0 mantendo assinatura fixa ANDROID_KEYSTORE_* e compatibilidade do backup JSON e HubIA, integrando na main.
 - Entrega verificável: Todos os testes e builds verdes, PLANO_MAESTRO.md com etapas 10-14 concluídas e release v0.2.0 publicada na main.

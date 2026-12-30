@@ -1,13 +1,13 @@
 apply plugin: 'com.android.application'
 
-def resolvedVersionName = (System.getenv("ANDROID_VERSION_NAME") ?: project.findProperty("versionName") ?: "v0.1.0").toString().trim()
+def resolvedVersionName = (System.getenv("ANDROID_VERSION_NAME") ?: project.findProperty("versionName") ?: "v0.2.0").toString().trim()
 def computeVersionCodeFromTag = { String ver ->
     def clean = ver.replaceFirst(/^v/, "")
     def parts = clean.tokenize(".")
     if (parts.size() >= 3 && parts[0].isInteger() && parts[1].isInteger() && parts[2].isInteger()) {
         return parts[0].toInteger() * 10000 + parts[1].toInteger() * 100 + parts[2].toInteger()
     }
-    return 100
+    return 200
 }
 def resolvedVersionCode = (System.getenv("ANDROID_VERSION_CODE")?.toInteger()
     ?: project.findProperty("versionCode")?.toString()?.toInteger()

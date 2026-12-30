@@ -1,5 +1,5 @@
 // Lightweight offline-first Service Worker for Busu (relative-path safe for GitHub Pages /Busu/)
-const CACHE_NAME = 'busu-shell-v2';
+const CACHE_NAME = 'busu-shell-v3';
 const PRECACHE_URLS = ['./', './index.html', './data/plano-piloto.json', './data/plano-piloto-meta.json'];
 
 self.addEventListener('install', (event) => {

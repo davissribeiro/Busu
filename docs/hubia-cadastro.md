@@ -18,27 +18,28 @@
   "status": "Em testes",
   "icon": "assets/icons/busu.png",
   "packageName": "io.github.davissribeiro.busu",
-  "accentColor": "#0F4C81",
+  "accentColor": "#1D4ED8",
   "developer": "Davi Ribeiro",
-  "version": "0.1.0",
-  "size": "3,6 MB",
+  "version": "0.2.0",
+  "size": "3,7 MB",
   "platforms": ["Android", "Web"],
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "githubRepo": "davissribeiro/Busu",
   "repoUrl": "",
-  "apkUrl": "https://github.com/davissribeiro/Busu/releases/download/v0.1.0/busu-v0.1.0-universal.apk",
-  "releasesUrl": "https://github.com/davissribeiro/Busu/releases/tag/v0.1.0",
+  "apkUrl": "https://github.com/davissribeiro/Busu/releases/download/v0.2.0/busu-v0.2.0-universal.apk",
+  "releasesUrl": "https://github.com/davissribeiro/Busu/releases/tag/v0.2.0",
   "websiteUrl": "https://davissribeiro.github.io/Busu/",
   "note": "",
   "summary": "Horários offline, rotas com integração e GPS ao vivo dos ônibus no Plano Piloto (DF).",
   "description": "Aplicativo offline-first (Web e Android) para consultar linhas, paradas e horários oficiais da SEMOB-DF no Plano Piloto, comparar ônibus direto vs. 1 integração com tempo ganho e acompanhar o trajeto e ônibus ao vivo no mapa.",
   "features": [
     "Comparação entre ônibus direto e 1 integração com tempo ganho explícito",
-    "Catálogo, paradas, grade Útil/Sábado/Domingo e rotas 100% offline",
-    "Mapa interativo leve (Leaflet Canvas + OpenStreetMap) com seleção por toque",
-    "GPS ao vivo da SEMOB-DF com idade do sinal e backup completo em JSON"
+    "Catálogo, paradas, grade Útil/Sábado/Domingo clicável e rotas 100% offline",
+    "Mapa interativo leve (Leaflet Canvas) com modo minimalista/OSM, trava de arrasto e seleção por toque",
+    "GPS ao vivo da SEMOB-DF com contagem regressiva na parada e backup completo em JSON"
   ],
   "changelog": [
+    "v0.2.0: Novo visual minimalista com ícones SVG, dados corrigidos na Esplanada N1/S1 e quadras, mapa com estilo minimalista/OSM, trava de arrasto, busca recolhível com apelidos salvos, grade clicável e ETA ao vivo em verde",
     "Release inicial v0.1.0 com pacote offline do Plano Piloto, rotas comparativas, mapa ao vivo e APK universal assinado"
   ],
   "highlights": [

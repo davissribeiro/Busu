@@ -12,9 +12,9 @@ App leve, rápido e **offline-first** (Web + Android APK via Capacitor) para con
 
 - **Comparação explícita Direto vs. 1 Integração (motor RAPTOR local):** calcula no aparelho o trajeto direto e com 1 baldeação (caminhada, espera, tempo de viagem e margem de troca configurável), destacando exatamente **quantos minutos a integração economiza**.
 - **Horários e roteirização 100% offline:** catálogo, paradas, traçados simplificados e grade completa (`Útil`, `Sábado`, `Domingo`) embutidos no pacote local (`public/data/plano-piloto.json`), atualizado diariamente via GitHub Actions.
-- **Mapa interativo leve (Leaflet Canvas + OpenStreetMap):** mostra caminhadas tracejadas, trechos em cores distintas, destaque do ponto de baldeação, paradas relevantes, escolha de origem/destino por toque no mapa e ônibus ao vivo com sentido, velocidade e idade do sinal.
-- **GPS ao vivo transparente:** no Android usa `CapacitorHttp` nativo (sem barreiras de CORS) consultando apenas as linhas relevantes da tela; na Web aceita proxy opcional (`VITE_GPS_PROXY_URL` / [`worker/semob-gps-proxy.js`](worker/semob-gps-proxy.js)) com fallback claro para o horário programado quando offline.
-- **Dados do usuário com backup JSON:** lugares salvos (Casa, Trabalho, favoritos), trajetos frequentes, linhas/paradas favoritas, tema claro/escuro e exportação/importação JSON com versionamento de schema (`schemaVersion: 1`).
+- **Mapa interativo leve (Leaflet Canvas + modo minimalista ou OpenStreetMap):** mostra caminhadas tracejadas, trechos em cores distintas, destaque do ponto de baldeação e paradas favoritas, trava de arrasto para não atrapalhar a rolagem, bolinhas proporcionais ao zoom, escolha de origem/destino por toque no mapa e ônibus ao vivo com sentido, velocidade e idade do sinal.
+- **GPS ao vivo transparente:** no Android usa `CapacitorHttp` nativo (sem barreiras de CORS) consultando apenas as linhas relevantes da tela com previsão em tempo real nas paradas; na Web aceita proxy opcional (`VITE_GPS_PROXY_URL` / [`worker/semob-gps-proxy.js`](worker/semob-gps-proxy.js)) com fallback claro para o horário programado quando offline.
+- **Dados do usuário com backup JSON:** lugares salvos com apelido livre (Casa, Trabalho, favoritos) pesquisáveis no autocomplete, trajetos favoritos, linhas/paradas favoritas, tema claro/escuro, estilo do mapa e exportação/importação JSON com versionamento de schema (`schemaVersion: 1`).
 
 ---
 
