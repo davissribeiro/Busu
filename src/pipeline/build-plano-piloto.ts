@@ -1,10 +1,12 @@
 import {
   APP_IDENTITY,
+  ESPLANADA_S1_SYNTHESIZED_STOPS,
   PIPELINE_LIMITS,
   PLANO_PILOTO_TERMINALS,
   REFERENCE_LINES,
   REFERENCE_TRIPS,
   SEMOB_API,
+  SEMOB_STOP_COORD_FIXES,
 } from '../config/semob.ts';
 import { searchOfflineIndex } from '../core/offline-search.ts';
 import {
@@ -18,6 +20,7 @@ import {
   parseLocaleNumber,
   parseTimeToMinutes,
 } from '../core/semob-normalize.ts';
+import { resolvePlanoPilotoStopName } from '../core/stop-naming.ts';
 import {
   buildPlanoPilotoQuadraSeeds,
   CURATED_PLANO_PILOTO_PLACES,
@@ -59,6 +62,14 @@ const REF_LAT_RAD = (-15.79 * Math.PI) / 180;
 const METERS_PER_DEG_LAT = 110_540;
 const METERS_PER_DEG_LON = 111_320 * Math.cos(REF_LAT_RAD);
 
+const TERMINAL_STOP_IDS = new Set<number>(PLANO_PILOTO_TERMINALS.map((t) => t.id));
+
+const PROTECTED_STOP_IDS = new Set<number>([
+  ...PLANO_PILOTO_TERMINALS.map((t) => t.id),
+  ...REFERENCE_TRIPS.flatMap((t) => [...t.originStopCodes, ...t.destinationStopCodes]),
+  ...CURATED_PLANO_PILOTO_PLACES.flatMap((p) => [...(p.preferredStopIds ?? [])]),
+]);
+
 export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const toRad = Math.PI / 180;
   const dLat = (lat2 - lat1) * toRad;
@@ -71,21 +82,6 @@ export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: 
 
 function roundCoord(value: number): number {
   return Math.round(value * 100_000) / 100_000;
-}
-
-function cleanStopDisplayName(rawAddress: string | null | undefined, codParada: number): string {
-  const trimmed = (rawAddress ?? '').trim();
-  if (!trimmed) return `Parada ${codParada}`;
-
-  const cleaned = trimmed
-    .replace(/,?\s*CEP:\s*\d{5}-?\d{3}/gi, '')
-    .replace(/,?\s*Bras[íi]lia\s*$/gi, '')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/^,\s*|,\s*$/g, '')
-    .trim();
-
-  if (!cleaned) return `Parada ${codParada}`;
-  return cleaned;
 }
 
 function flattenLineCoordinates(geoLinhas: SemobEspacialItem['GeoLinhas']): Array<[number, number]> {
@@ -167,12 +163,38 @@ interface PlacedArcStop {
   stopId: number;
 }
 
+interface InternalPlacedStop extends PlacedArcStop {
+  perpMeters: number;
+  isExplicitlyLinked: boolean;
+}
+
+export interface OrderStopsOptions {
+  /**
+   * Plano Piloto stops omitted from `/parada` (0 associations) or synthesized Esplanada shelters.
+   * Snapped strictly when within `maxOrphanStopSnapMeters` (18m) and on the right-hand side of travel.
+   */
+  orphanStopIds?: readonly number[];
+  maxOrphanSnapMeters?: number;
+  minOrphanRightMeters?: number;
+  duplicateMaxGapMeters?: number;
+}
+
+function stopDedupePriority(item: InternalPlacedStop): number {
+  if (TERMINAL_STOP_IDS.has(item.stopId)) return 4;
+  if (PROTECTED_STOP_IDS.has(item.stopId)) return 3;
+  if (item.isExplicitlyLinked) return 2;
+  return 1;
+}
+
 /**
  * Projects all stops of a `(line, direction)` onto its `GeoLinhas` polyline:
  * - Filters out outdated/ghost stop associations (`> 120m` from the polyline).
+ * - Recovers unlinked `/parada/geojson` stops (such as Esplanada N1 `#8977..#8982`, `#8027`,
+ *   W3 Norte `#8961..#8976`, and L2 Sul `#8992..#9012`) when close (`<= 18m`) and on the
+ *   right-hand carriageway of the travel vector (`rightMeters >= -2.5m`).
  * - Resolves multi-pass circular loops using arc-gap clustering (`> 600m`) and
- *   travel-direction tangent dot-product (`dot > 0.5`), preserving genuine repeated
- *   visits along the same carriageway while rejecting opposite-direction lanes.
+ *   travel-direction tangent dot-product (`dot > 0.5`).
+ * - Deduplicates overlapping duplicate pins (`<= 22m` apart on the same carriageway, e.g. 7373/7374, 7380/7381).
  * - Synthesizes Plano Piloto terminal origin/destination stops when `GeoLinhas`
  *   starts or ends inside Rodoviária, Terminal Asa Sul, or Terminal Asa Norte.
  */
@@ -180,15 +202,22 @@ export function orderStopsAlongPolyline(
   coords: ReadonlyArray<[number, number]>,
   candidateStopIds: readonly number[],
   stopCoordsById: ReadonlyMap<number, { lat: number; lon: number }>,
+  options: OrderStopsOptions = {},
 ): { placed: PlacedArcStop[]; totalLengthMeters: number } {
   const { segments, totalLengthMeters } = buildPlanarSegments(coords);
   if (segments.length === 0 || totalLengthMeters < 50) {
     return { placed: [], totalLengthMeters: 0 };
   }
 
-  const placed: PlacedArcStop[] = [];
-  const uniqueStopIds = [...new Set(candidateStopIds)];
+  const maxOrphanSnap = options.maxOrphanSnapMeters ?? PIPELINE_LIMITS.maxOrphanStopSnapMeters;
+  const minOrphanRight = options.minOrphanRightMeters ?? PIPELINE_LIMITS.minOrphanStopRightMeters;
+  const dupMaxGap = options.duplicateMaxGapMeters ?? PIPELINE_LIMITS.duplicateStopMaxGapMeters;
 
+  const internalPlaced: InternalPlacedStop[] = [];
+  const uniqueStopIds = [...new Set(candidateStopIds)];
+  const explicitSet = new Set<number>(uniqueStopIds);
+
+  // 1. Project explicitly linked stops from `/parada`
   for (const stopId of uniqueStopIds) {
     const pos = stopCoordsById.get(stopId);
     if (!pos) continue;
@@ -214,7 +243,6 @@ export function orderStopsAlongPolyline(
 
     if (hits.length === 0) continue;
 
-    // Cluster nearby hits along cumulative arc distance
     const clusters: Array<{
       bestArc: number;
       bestPerp: number;
@@ -256,35 +284,202 @@ export function orderStopsAlongPolyline(
       const isSameDirectionRepeat =
         c.bestPerp <= Math.min(25, globalBest.bestPerp + 6) && dot > 0.5;
       if (c === globalBest || isSameDirectionRepeat) {
-        placed.push({ arcMeters: c.bestArc, stopId });
+        internalPlaced.push({
+          arcMeters: c.bestArc,
+          stopId,
+          perpMeters: c.bestPerp,
+          isExplicitlyLinked: true,
+        });
       }
     }
   }
 
-  placed.sort((a, b) => a.arcMeters - b.arcMeters || a.stopId - b.stopId);
+  // 2. Recover orphan `/parada/geojson` stops via strict right-hand carriageway snapping
+  if (options.orphanStopIds && options.orphanStopIds.length > 0) {
+    let polyMinX = Infinity;
+    let polyMaxX = -Infinity;
+    let polyMinY = Infinity;
+    let polyMaxY = -Infinity;
+    for (const seg of segments) {
+      const x2 = seg.x1 + seg.dx;
+      const y2 = seg.y1 + seg.dy;
+      if (seg.x1 < polyMinX) polyMinX = seg.x1;
+      if (x2 < polyMinX) polyMinX = x2;
+      if (seg.x1 > polyMaxX) polyMaxX = seg.x1;
+      if (x2 > polyMaxX) polyMaxX = x2;
+      if (seg.y1 < polyMinY) polyMinY = seg.y1;
+      if (y2 < polyMinY) polyMinY = y2;
+      if (seg.y1 > polyMaxY) polyMaxY = seg.y1;
+      if (y2 > polyMaxY) polyMaxY = y2;
+    }
 
-  // Deduplicate identical consecutive stops
-  const deduped: PlacedArcStop[] = [];
-  for (const item of placed) {
-    const prev = deduped[deduped.length - 1];
-    if (!prev || prev.stopId !== item.stopId) {
-      deduped.push(item);
+    for (const stopId of options.orphanStopIds) {
+      if (explicitSet.has(stopId) || TERMINAL_STOP_IDS.has(stopId)) continue;
+      const pos = stopCoordsById.get(stopId);
+      if (!pos) continue;
+
+      const px = pos.lon * METERS_PER_DEG_LON;
+      const py = pos.lat * METERS_PER_DEG_LAT;
+      if (
+        px < polyMinX - maxOrphanSnap ||
+        px > polyMaxX + maxOrphanSnap ||
+        py < polyMinY - maxOrphanSnap ||
+        py > polyMaxY + maxOrphanSnap
+      ) {
+        continue;
+      }
+
+      const hits: Array<{ arc: number; perp: number; ux: number; uy: number }> = [];
+      for (const seg of segments) {
+        const x2 = seg.x1 + seg.dx;
+        const y2 = seg.y1 + seg.dy;
+        if (
+          px < Math.min(seg.x1, x2) - maxOrphanSnap ||
+          px > Math.max(seg.x1, x2) + maxOrphanSnap ||
+          py < Math.min(seg.y1, y2) - maxOrphanSnap ||
+          py > Math.max(seg.y1, y2) + maxOrphanSnap
+        ) {
+          continue;
+        }
+        let t = ((px - seg.x1) * seg.dx + (py - seg.y1) * seg.dy) / seg.lenSq;
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+        const vx = px - (seg.x1 + t * seg.dx);
+        const vy = py - (seg.y1 + t * seg.dy);
+        const perp = Math.hypot(vx, vy);
+        if (perp > maxOrphanSnap) continue;
+
+        // Signed right-hand offset: positive = right sidewalk of travel direction (dx, dy)
+        const rightMeters = (vx * seg.dy - vy * seg.dx) / seg.len;
+        if (rightMeters < minOrphanRight) continue;
+
+        hits.push({
+          arc: seg.cumStart + t * seg.len,
+          perp,
+          ux: seg.dx / seg.len,
+          uy: seg.dy / seg.len,
+        });
+      }
+
+      if (hits.length === 0) continue;
+
+      const clusters: Array<{
+        bestArc: number;
+        bestPerp: number;
+        ux: number;
+        uy: number;
+        lastArc: number;
+      }> = [];
+
+      for (const h of hits) {
+        const last = clusters[clusters.length - 1];
+        if (!last || h.arc - last.lastArc > PIPELINE_LIMITS.multiPassMinArcGapMeters) {
+          clusters.push({
+            bestArc: h.arc,
+            bestPerp: h.perp,
+            ux: h.ux,
+            uy: h.uy,
+            lastArc: h.arc,
+          });
+        } else {
+          last.lastArc = h.arc;
+          if (h.perp < last.bestPerp) {
+            last.bestArc = h.arc;
+            last.bestPerp = h.perp;
+            last.ux = h.ux;
+            last.uy = h.uy;
+          }
+        }
+      }
+
+      let globalBest = clusters[0]!;
+      for (let i = 1; i < clusters.length; i += 1) {
+        if (clusters[i]!.bestPerp < globalBest.bestPerp) {
+          globalBest = clusters[i]!;
+        }
+      }
+
+      for (const c of clusters) {
+        const dot = c.ux * globalBest.ux + c.uy * globalBest.uy;
+        if (c === globalBest || (c.bestPerp <= maxOrphanSnap && dot > 0.35)) {
+          internalPlaced.push({
+            arcMeters: c.bestArc,
+            stopId,
+            perpMeters: c.bestPerp,
+            isExplicitlyLinked: false,
+          });
+        }
+      }
     }
   }
 
+  internalPlaced.sort((a, b) => a.arcMeters - b.arcMeters || a.stopId - b.stopId);
+
   const firstPt = coords[0]!;
   const startTermId = matchSynthesizedTerminal(firstPt[1], firstPt[0]);
-  if (startTermId !== null && deduped[0]?.stopId !== startTermId) {
-    deduped.unshift({ arcMeters: 0, stopId: startTermId });
+  if (startTermId !== null && internalPlaced[0]?.stopId !== startTermId) {
+    internalPlaced.unshift({
+      arcMeters: 0,
+      stopId: startTermId,
+      perpMeters: 0,
+      isExplicitlyLinked: true,
+    });
   }
 
   const lastPt = coords[coords.length - 1]!;
   const endTermId = matchSynthesizedTerminal(lastPt[1], lastPt[0]);
-  if (endTermId !== null && deduped[deduped.length - 1]?.stopId !== endTermId) {
-    deduped.push({ arcMeters: totalLengthMeters, stopId: endTermId });
+  if (endTermId !== null && internalPlaced[internalPlaced.length - 1]?.stopId !== endTermId) {
+    internalPlaced.push({
+      arcMeters: totalLengthMeters,
+      stopId: endTermId,
+      perpMeters: 0,
+      isExplicitlyLinked: true,
+    });
   }
 
-  return { placed: deduped, totalLengthMeters };
+  // 3. Deduplicate identical consecutive stops and overlapping physical bays (< 22m)
+  const deduped: InternalPlacedStop[] = [];
+  for (const item of internalPlaced) {
+    const prev = deduped[deduped.length - 1];
+    if (!prev) {
+      deduped.push(item);
+      continue;
+    }
+    if (prev.stopId === item.stopId) {
+      continue;
+    }
+
+    const arcGap = item.arcMeters - prev.arcMeters;
+    if (arcGap <= dupMaxGap + 6 && dupMaxGap > 0) {
+      const posPrev = stopCoordsById.get(prev.stopId);
+      const posCurr = stopCoordsById.get(item.stopId);
+      const euclid =
+        posPrev && posCurr
+          ? haversineMeters(posPrev.lat, posPrev.lon, posCurr.lat, posCurr.lon)
+          : Infinity;
+
+      if (euclid <= dupMaxGap) {
+        const prevPrio = stopDedupePriority(prev);
+        const currPrio = stopDedupePriority(item);
+        const replacePrev =
+          currPrio > prevPrio ||
+          (currPrio === prevPrio &&
+            (item.perpMeters < prev.perpMeters - 1.5 ||
+              (Math.abs(item.perpMeters - prev.perpMeters) <= 1.5 && item.stopId < prev.stopId)));
+        if (replacePrev) {
+          deduped[deduped.length - 1] = item;
+        }
+        continue;
+      }
+    }
+
+    deduped.push(item);
+  }
+
+  return {
+    placed: deduped.map(({ arcMeters, stopId }) => ({ arcMeters, stopId })),
+    totalLengthMeters,
+  };
 }
 
 /**
@@ -451,15 +646,30 @@ export function buildPlanoPilotoBundle(
     candidatePpStopIds.add(term.id);
   }
 
+  for (const synth of ESPLANADA_S1_SYNTHESIZED_STOPS) {
+    allStopCoordsById.set(synth.id, { lat: synth.lat, lon: synth.lon });
+    candidatePpStopIds.add(synth.id);
+  }
+
   for (const feat of raw.paradasGeojson.features ?? []) {
     const cod = feat.properties?.codParada;
     if (typeof cod !== 'number' || rawGeoById.has(cod)) continue;
     const coords = feat.geometry?.coordinates;
     if (!Array.isArray(coords) || coords.length < 2) continue;
-    const [lon, lat] = coords;
-    if (typeof lat !== 'number' || typeof lon !== 'number' || !isWithinDfBounds(lat, lon)) {
+    const [rawLon, rawLat] = coords;
+    if (
+      typeof rawLat !== 'number' ||
+      typeof rawLon !== 'number' ||
+      !isWithinDfBounds(rawLat, rawLon)
+    ) {
       continue;
     }
+
+    const fix = SEMOB_STOP_COORD_FIXES[cod];
+    const useFix = fix && haversineMeters(rawLat, rawLon, fix.lat, fix.lon) <= 200;
+    const lat = useFix ? fix.lat : rawLat;
+    const lon = useFix ? fix.lon : rawLon;
+
     rawGeoById.set(cod, feat);
     allStopCoordsById.set(cod, { lat, lon });
 
@@ -475,23 +685,35 @@ export function buildPlanoPilotoBundle(
     }
   }
 
-  // 2. Index /parada associations by `${lineNumber}:${direction}`
+  // 2. Index /parada associations by `${lineNumber}:${direction}` and identify orphan PP stops
   const stopIdsByPatternKey = new Map<string, number[]>();
+  const stopsWithExplicitLinks = new Set<number>();
+
   for (const item of raw.paradasLinhas) {
     const cod = item.codParada;
     if (!allStopCoordsById.has(cod)) continue;
-    for (const entry of item.linParadaSentido ?? []) {
+    const entries = item.linParadaSentido ?? [];
+    for (const entry of entries) {
       const sepIdx = entry.indexOf(' - ');
       if (sepIdx === -1) continue;
       const lineNum = entry.slice(0, sepIdx).trim();
       const dir = normalizeDirection(entry.slice(sepIdx + 3));
       if (!lineNum || !dir) continue;
+      stopsWithExplicitLinks.add(cod);
       const key = `${lineNum}:${dir}`;
       const list = stopIdsByPatternKey.get(key);
       if (list) list.push(cod);
       else stopIdsByPatternKey.set(key, [cod]);
     }
   }
+
+  const orphanPpStopIds: number[] = [];
+  for (const sid of candidatePpStopIds) {
+    if (!TERMINAL_STOP_IDS.has(sid) && !stopsWithExplicitLinks.has(sid)) {
+      orphanPpStopIds.push(sid);
+    }
+  }
+  orphanPpStopIds.sort((a, b) => a - b);
 
   // 3. Index /horario by `${lineNumber}:${direction}`
   const horarioByPatternKey = new Map<string, SemobHorarioGroup>();
@@ -500,6 +722,25 @@ export function buildPlanoPilotoBundle(
     const dir = normalizeDirection(h.sentido);
     if (!lineNum || !dir) continue;
     horarioByPatternKey.set(`${lineNum}:${dir}`, h);
+  }
+
+  // Pre-resolve clean display names for all candidate Plano Piloto stops so twin bays (<85m, same name) collapse cleanly
+  const resolvedNameByStopId = new Map<number, string>();
+  for (const term of PLANO_PILOTO_TERMINALS) {
+    resolvedNameByStopId.set(term.id, term.name);
+  }
+  for (const synth of ESPLANADA_S1_SYNTHESIZED_STOPS) {
+    resolvedNameByStopId.set(synth.id, synth.name);
+  }
+  for (const sid of candidatePpStopIds) {
+    if (resolvedNameByStopId.has(sid)) continue;
+    const feat = rawGeoById.get(sid);
+    const coord = allStopCoordsById.get(sid);
+    if (!feat || !coord) continue;
+    resolvedNameByStopId.set(
+      sid,
+      resolvePlanoPilotoStopName(sid, coord.lat, coord.lon, feat.properties.endereco),
+    );
   }
 
   // 4. Build ordered patterns and filter to those serving >= 2 distinct Plano Piloto stops
@@ -522,6 +763,7 @@ export function buildPlanoPilotoBundle(
       rawCoords,
       candidateStops,
       allStopCoordsById,
+      { orphanStopIds: orphanPpStopIds },
     );
     if (placed.length < 2) continue;
 
@@ -536,7 +778,6 @@ export function buildPlanoPilotoBundle(
       allOffsets[allOffsets.length - 1] ?? Math.max(1, scheduledDurationMin);
 
     const ppStops: PatternStop[] = [];
-    const distinctPpInPattern = new Set<number>();
 
     for (let i = 0; i < placed.length; i += 1) {
       const p = placed[i]!;
@@ -544,15 +785,26 @@ export function buildPlanoPilotoBundle(
       const offsetMin = allOffsets[i] ?? 0;
       const distMeters = Math.round(p.arcMeters);
       const prev = ppStops[ppStops.length - 1];
-      if (prev && prev.stopId === p.stopId) continue;
+      if (prev) {
+        if (prev.stopId === p.stopId) continue;
+        const prevName = resolvedNameByStopId.get(prev.stopId);
+        const currName = resolvedNameByStopId.get(p.stopId);
+        if (prevName && currName && prevName === currName && distMeters - prev.distMeters <= 85) {
+          // Collapse multi-bay sub-platforms at the exact same stop name (preserving protected IDs)
+          if (PROTECTED_STOP_IDS.has(p.stopId) && !PROTECTED_STOP_IDS.has(prev.stopId)) {
+            ppStops[ppStops.length - 1] = { stopId: p.stopId, distMeters, offsetMin };
+          }
+          continue;
+        }
+      }
       ppStops.push({
         stopId: p.stopId,
         distMeters,
         offsetMin,
       });
-      distinctPpInPattern.add(p.stopId);
     }
 
+    const distinctPpInPattern = new Set<number>(ppStops.map((s) => s.stopId));
     if (ppStops.length < 2 || distinctPpInPattern.size < 2) continue;
 
     const departures = buildDeparturesByDayType(horarioGroup);
@@ -602,19 +854,38 @@ export function buildPlanoPilotoBundle(
     rawAddressByStopId.set(term.id, `${term.name} ${term.aliases.join(' ')}`);
   }
 
+  for (const synth of ESPLANADA_S1_SYNTHESIZED_STOPS) {
+    if (!usedPpStopIds.has(synth.id)) continue;
+    stops.push({
+      id: synth.id,
+      name: synth.name,
+      ra: synth.ra,
+      lat: roundCoord(synth.lat),
+      lon: roundCoord(synth.lon),
+      shelter: synth.shelter,
+    });
+    rawAddressByStopId.set(synth.id, `${synth.name} Esplanada dos Ministérios S1`);
+  }
+
   for (const sid of usedPpStopIds) {
     const feat = rawGeoById.get(sid);
     if (!feat) continue;
-    const [lon, lat] = feat.geometry.coordinates;
+    const coord = allStopCoordsById.get(sid) ?? {
+      lat: feat.geometry.coordinates[1],
+      lon: feat.geometry.coordinates[0],
+    };
     const rawAddr = feat.properties.endereco ?? '';
-    rawAddressByStopId.set(sid, rawAddr);
+    const resolvedName =
+      resolvedNameByStopId.get(sid) ??
+      resolvePlanoPilotoStopName(sid, coord.lat, coord.lon, rawAddr);
+    rawAddressByStopId.set(sid, `${resolvedName} ${rawAddr}`);
     const shelter = (feat.properties.nomeAbrigo ?? '').trim();
     const stop: TransitStop = {
       id: sid,
-      name: cleanStopDisplayName(rawAddr, sid),
+      name: resolvedName,
       ra: (feat.properties.regiaoAdministrativa ?? 'BRASÍLIA').trim() || 'BRASÍLIA',
-      lat: roundCoord(lat),
-      lon: roundCoord(lon),
+      lat: roundCoord(coord.lat),
+      lon: roundCoord(coord.lon),
     };
     if (shelter) stop.shelter = shelter;
     stops.push(stop);

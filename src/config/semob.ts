@@ -104,9 +104,56 @@ export const TELEMETRY_LIMITS = {
   maxEstimatedSpeedKmh: 45,
 } as const;
 
+export interface SynthesizedStreetStop {
+  readonly id: number;
+  readonly name: string;
+  readonly ra: string;
+  readonly lat: number;
+  readonly lon: number;
+  readonly shelter: string;
+}
+
+/**
+ * Two real physical Via S1 shelters on Esplanada dos Ministérios (between #8022 Catedral/Bloco A
+ * and #8025 Min. Saúde/Bloco G) omitted from SEMOB's `/parada/geojson`, symmetric to #8981 and #8980 on Via N1.
+ */
+export const ESPLANADA_S1_SYNTHESIZED_STOPS: readonly SynthesizedStreetStop[] = [
+  {
+    id: 90004,
+    name: 'Via S1 · Min. Mulheres / Igualdade Racial (Bloco C)',
+    ra: 'BRASÍLIA',
+    lat: -15.79856,
+    lon: -47.87165,
+    shelter: 'Abrigo Grimshaw',
+  },
+  {
+    id: 90005,
+    name: 'Via S1 · Min. Ciência e Tecnologia (Bloco E)',
+    ra: 'BRASÍLIA',
+    lat: -15.79908,
+    lon: -47.86998,
+    shelter: 'Abrigo Grimshaw',
+  },
+] as const;
+
+/**
+ * Known coordinate digitization typos in SEMOB `/parada/geojson`:
+ * - #8027 ("S1, Brasília, CEP: 70160-900", Abrigo Lelé at Congresso Nacional): raw lat -15.8002138
+ *   was placed 90m north on the central lawn instead of the Via S1 curb (-15.80114).
+ */
+export const SEMOB_STOP_COORD_FIXES: Readonly<Record<number, { readonly lat: number; readonly lon: number }>> = {
+  8027: { lat: -15.80114, lon: -47.86335 },
+};
+
 export const PIPELINE_LIMITS = {
   /** Maximum perpendicular distance (m) for a `/parada` stop to be considered on `GeoLinhas`. */
   maxStopToLineMeters: 120,
+  /** Maximum perpendicular distance (m) to recover an unlinked `/parada/geojson` stop onto `GeoLinhas`. */
+  maxOrphanStopSnapMeters: 18,
+  /** Minimum signed right-hand lateral offset (m) for geometric stop recovery (rejects opposite carriageway). */
+  minOrphanStopRightMeters: -2.5,
+  /** Maximum arc/Euclidean gap (m) between consecutive pins on a pattern to deduplicate overlapping bays. */
+  duplicateStopMaxGapMeters: 22,
   /** Minimum arc separation (m) to treat two passes near a stop as distinct loop visits. */
   multiPassMinArcGapMeters: 600,
   /** Maximum footpath transfer distance (m) between Plano Piloto stops. */
@@ -135,13 +182,13 @@ export const REFERENCE_TRIPS: readonly ReferenceTrip[] = [
     originName: 'SQN 411 Norte',
     originStopCodes: [7369, 7368, 8050],
     destinationName: 'Ministério das Comunicações (Esplanada)',
-    destinationStopCodes: [8022, 7104, 7105],
+    destinationStopCodes: [8022, 8978, 7104, 7105],
   },
   {
     id: 'min-comunicacoes-apcef',
     label: 'Ministério das Comunicações → APCEF (Asa Norte)',
     originName: 'Ministério das Comunicações (Esplanada)',
-    originStopCodes: [8022, 7104, 7105],
+    originStopCodes: [8022, 8978, 8982, 7104, 7105],
     destinationName: 'APCEF / DF (SCEN)',
     destinationStopCodes: [7439],
   },

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAtIso": "2026-12-29T18:10:51.951Z",
+  "generatedAtIso": "2026-12-30T10:18:49.917Z",
   "source": "https://dados.semob.df.gov.br",
   "region": "plano-piloto",
-  "contentSha256": "476ebf58295760edf21e018a1e068edea3b4af3b0da6f8a9c0e21323a0fd5d2a",
-  "rawBytes": 2767232,
-  "gzipBytes": 449714,
+  "contentSha256": "811edc9faabdb1fc3096f449f77f9b49a8a313cc1004e58deb4e9ba937748f4d",
+  "rawBytes": 3037271,
+  "gzipBytes": 496982,
   "stats": {
-    "totalStops": 307,
-    "totalLines": 460,
-    "totalPatterns": 764,
-    "totalTransfers": 976,
-    "totalSearchEntries": 1033
+    "totalStops": 365,
+    "totalLines": 468,
+    "totalPatterns": 799,
+    "totalTransfers": 1004,
+    "totalSearchEntries": 1112
   },
   "referenceLinesVerified": [
     "116.1",
@@ -46,7 +46,7 @@
         "605.1",
         "616.6"
       ],
-      "oneTransferPairsCount": 2968
+      "oneTransferPairsCount": 4829
     },
     {
       "tripId": "min-comunicacoes-apcef",
@@ -54,7 +54,7 @@
         "0.140",
         "110.2"
       ],
-      "oneTransferPairsCount": 360
+      "oneTransferPairsCount": 424
     },
     {
       "tripId": "sqn411-santa-lucia-sul",
@@ -64,7 +64,7 @@
         "105.2",
         "128.4"
       ],
-      "oneTransferPairsCount": 2370
+      "oneTransferPairsCount": 3430
     },
     {
       "tripId": "clube-aeronautica-sqn411",
@@ -72,7 +72,7 @@
         "0.140",
         "140.1"
       ],
-      "oneTransferPairsCount": 231
+      "oneTransferPairsCount": 394
     }
   ]
 }

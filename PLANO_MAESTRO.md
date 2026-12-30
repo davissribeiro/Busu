@@ -26,7 +26,7 @@
 | 7 | 5 | [x] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
 | 8 | 6 | [x] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
 | 9 | 7 | [x] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Neon** | Claude Opus 5.5, Gemini 4 Carbon, Gemini Helium |
-| 10 | 8 | [ ] | Correção do pipeline SEMOB-DF (paradas faltantes na Esplanada N1 e nomes de quadras) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
+| 10 | 8 | [x] | Correção do pipeline SEMOB-DF (paradas faltantes na Esplanada N1 e nomes de quadras) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
 | 11 | 8 | [ ] | Reforma visual completa do Busu (identidade própria, zero emojis e ícones SVG) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
 | 12 | 9 | [ ] | Mapa interativo refinado (Carto Voyager minimalista, bolinhas por zoom, trava de arrasto e paradas favoritas) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
 | 13 | 9 | [ ] | UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
@@ -155,8 +155,8 @@
 - Alternativas: Claude Opus 5.5, Gemini 4 Carbon, Gemini Helium
 - Placares: Artificial Analysis Intelligence Index 5.1: Gemini 4 Neon 59 (xhigh), Claude Opus 5.5 55 (max), Gemini 4 Carbon 55 (high) | LiveBench 2.0 · Geral: Gemini 4 Neon 85.7, Claude Opus 5.5 82.3, Gemini 4 Carbon 82.2
 
-## [ ] Etapa 10: Correção do pipeline SEMOB-DF (paradas faltantes na Esplanada N1 e nomes de quadras)
-- Situação: Não iniciada
+## [x] Etapa 10: Correção do pipeline SEMOB-DF (paradas faltantes na Esplanada N1 e nomes de quadras)
+- Situação: Concluída
 - Depende de: etapa 9
 - Objetivo: Corrigir os defeitos de dados da SEMOB-DF em src/pipeline/build-plano-piloto.ts e regerar public/data/plano-piloto.json: (1) recuperar paradas omitidas em /parada mas presentes em /parada/geojson (incluindo o lado esquerdo/N1 da Esplanada dos Ministérios: 8977-8982 e 8027) via snapping geométrico próximo ao traçado GeoLinhas respeitando sentido e lado da via para não capturar sentido contrário; (2) deduplicar paradas sobrepostas na mesma linha (<15 m, ex.: 7373/7374 e 7380/7381) e corrigir nomes repetidos/errados da SEMOB (ex.: 6 paradas seguidas SQN 408 na linha 0.011 e 8 seguidas SQS 212 no Eixo L Sul) cruzando coordenadas reais com quadras e ministérios do Plano Piloto.
 - Entrega verificável: Bundle public/data/plano-piloto.json regerado com paradas N1/S1 da Esplanada completas na 0.011 e demais linhas, nomes sequenciais corretos sem duplicatas, e testes automatizados passando (incluindo linha 0.011 e os 4 trajetos típicos).

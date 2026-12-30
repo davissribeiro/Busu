@@ -61,7 +61,7 @@ export const CURATED_PLANO_PILOTO_PLACES: readonly CuratedPlaceSeed[] = [
     aliases: ['mcom', 'min comunicacoes', 'comunicacoes', 'esplanada bloco r', 'correios'],
     lat: -15.7975,
     lon: -47.873,
-    preferredStopIds: [8022, 7104, 7105],
+    preferredStopIds: [8022, 8978, 7104, 7105],
   },
   {
     id: 'apcef-df',
@@ -99,7 +99,7 @@ export const CURATED_PLANO_PILOTO_PLACES: readonly CuratedPlaceSeed[] = [
     aliases: ['esplanada', 'ministerios', 'via s1', 'via n1'],
     lat: -15.7975,
     lon: -47.871,
-    preferredStopIds: [8022, 8025],
+    preferredStopIds: [8022, 8980, 90005, 8025],
   },
   {
     id: 'congresso-nacional',
@@ -108,7 +108,7 @@ export const CURATED_PLANO_PILOTO_PLACES: readonly CuratedPlaceSeed[] = [
     aliases: ['camara dos deputados', 'senado federal', 'congresso', 'tres poderes'],
     lat: -15.7997,
     lon: -47.8645,
-    preferredStopIds: [8026],
+    preferredStopIds: [8027, 8977, 8026],
   },
   {
     id: 'praca-tres-poderes',
@@ -117,7 +117,7 @@ export const CURATED_PLANO_PILOTO_PLACES: readonly CuratedPlaceSeed[] = [
     aliases: ['planalto', 'palacio do planalto', 'stf', 'supremo', 'tres poderes'],
     lat: -15.8007,
     lon: -47.8612,
-    preferredStopIds: [8026, 8028],
+    preferredStopIds: [8977, 8027, 8026, 8028],
   },
   {
     id: 'catedral-brasilia',
@@ -126,7 +126,7 @@ export const CURATED_PLANO_PILOTO_PLACES: readonly CuratedPlaceSeed[] = [
     aliases: ['catedral metropolitana', 'museu nacional', 'biblioteca nacional', 'sesi lab'],
     lat: -15.7983,
     lon: -47.8756,
-    preferredStopIds: [8022, 7104],
+    preferredStopIds: [8022, 8982, 9020, 7104],
   },
   {
     id: 'ministerio-saude',
@@ -135,34 +135,34 @@ export const CURATED_PLANO_PILOTO_PLACES: readonly CuratedPlaceSeed[] = [
     aliases: ['ms', 'min saude', 'bloco g esplanada'],
     lat: -15.7993,
     lon: -47.8683,
-    preferredStopIds: [8025],
+    preferredStopIds: [8025, 8979],
   },
   {
     id: 'ministerio-fazenda',
     label: 'Ministério da Fazenda / Economia',
     subtitle: 'Esplanada dos Ministérios · Bloco P',
     aliases: ['fazenda', 'economia', 'receita federal', 'bloco p esplanada'],
-    lat: -15.7972,
-    lon: -47.8742,
-    preferredStopIds: [7104, 8022],
+    lat: -15.7968,
+    lon: -47.8702,
+    preferredStopIds: [8980, 90005, 7104, 8022],
   },
   {
     id: 'ministerio-educacao',
     label: 'Ministério da Educação (MEC)',
     subtitle: 'Esplanada dos Ministérios · Bloco L',
     aliases: ['mec', 'min educacao', 'bloco l esplanada'],
-    lat: -15.7983,
-    lon: -47.8705,
-    preferredStopIds: [8022, 8025],
+    lat: -15.7958,
+    lon: -47.8735,
+    preferredStopIds: [8982, 8022, 90004],
   },
   {
     id: 'ministerio-justica',
     label: 'Ministério da Justiça',
     subtitle: 'Esplanada dos Ministérios · Bloco T',
     aliases: ['mj', 'palacio da justica', 'itamaraty'],
-    lat: -15.7995,
-    lon: -47.8662,
-    preferredStopIds: [8026],
+    lat: -15.7985,
+    lon: -47.8665,
+    preferredStopIds: [8978, 8026],
   },
   {
     id: 'torre-de-tv',
@@ -460,6 +460,9 @@ function interpolateSeries(
 export function buildPlanoPilotoQuadraSeeds(stops: readonly TransitStop[]): GeneratedQuadraSeed[] {
   const buckets = new Map<string, Array<{ lat: number; lon: number }>>();
   for (const stop of stops) {
+    if (/\b(Estrada Parque|Na[çc][õo]es|SCEN|SCES|L3\s+(?:Norte|Sul)|L4\s+(?:Norte|Sul))\b/i.test(stop.name)) {
+      continue;
+    }
     SQ_ANCHOR_RE.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = SQ_ANCHOR_RE.exec(stop.name)) !== null) {

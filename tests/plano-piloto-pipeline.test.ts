@@ -210,4 +210,70 @@ describe('Generated Plano Piloto transit bundle (real SEMOB-DF data)', () => {
     const line116 = searchOfflineIndex(bundle.searchIndex, '116.1', { kinds: ['line'] });
     expect(line116[0]?.lineNumber).toBe('116.1');
   });
+
+  it('Etapa 10: recovers Esplanada N1/S1 shelters, deduplicates overlapping pins, and fixes repeated quadra names on 0.011 and 0.032', async () => {
+    const { resolvePlanoPilotoStopName } = await import('../src/core/stop-naming');
+
+    // 1. Unit check: right-hand carriageway orphan recovery vs opposite-side rejection + <22m deduplication
+    const eastboundPoly: Array<[number, number]> = [
+      [-47.875, -15.798],
+      [-47.865, -15.798],
+    ];
+    const coordsMap = new Map<number, { lat: number; lon: number }>([
+      [501, { lat: -15.79806, lon: -47.872 }], // Explicitly linked (~7m right)
+      [502, { lat: -15.79806, lon: -47.87197 }], // Duplicate pin 3m from 501 -> must deduplicate
+      [601, { lat: -15.79807, lon: -47.869 }], // Orphan on right curb (~8m right) -> must recover
+      [602, { lat: -15.7979, lon: -47.869 }], // Orphan on LEFT/opposite curb (~11m left) -> must reject
+    ]);
+    const snapped = orderStopsAlongPolyline(eastboundPoly, [501, 502], coordsMap, {
+      orphanStopIds: [601, 602],
+    });
+    expect(snapped.placed.map((p) => p.stopId)).toEqual([501, 601]);
+
+    // 2. Unit check: coordinate-aware quadra naming fixes SEMOB's 6x "SQN 408" and 8x "SQS 212"
+    expect(resolvePlanoPilotoStopName(7368, -15.74896, -47.88165, 'L2 Norte, SQN 411')).toBe(
+      'L2 Norte, SQN 412',
+    );
+    expect(resolvePlanoPilotoStopName(7372, -15.76122, -47.8778, 'Ciclovia L2 Norte, SQN 408')).toBe(
+      'L2 Norte, SQN 408',
+    );
+    expect(resolvePlanoPilotoStopName(7373, -15.76408, -47.87673, 'L2 Norte, SQN 408')).toBe(
+      'L2 Norte, SQN 407',
+    );
+    expect(resolvePlanoPilotoStopName(7375, -15.77115, -47.87508, 'L2 Norte, SQN 408')).toBe(
+      'L2 Norte, SQN 405 (HUB)',
+    );
+    expect(resolvePlanoPilotoStopName(7376, -15.77466, -47.87457, 'L2 Norte, SQN 408')).toBe(
+      'L2 Norte, SQN 404',
+    );
+    expect(resolvePlanoPilotoStopName(7377, -15.77795, -47.87426, 'L2 Norte, SQN 408')).toBe(
+      'L2 Norte, SQN 403',
+    );
+
+    // 3. Real bundle verification on 0.011:CIRCULAR & 0.032:CIRCULAR
+    const stopById = new Map(bundle.stops.map((s) => [s.id, s]));
+    const p011 = bundle.patterns.find((p) => p.id === '0.011:CIRCULAR')!;
+    const p032 = bundle.patterns.find((p) => p.id === '0.032:CIRCULAR')!;
+
+    // All 6 Via S1 + all 6 Via N1 Esplanada shelters are present on 0.011 (visited twice on circular loop) and 0.032
+    const esplanadaS1 = [8022, 90004, 90005, 8025, 8026, 8027];
+    const esplanadaN1 = [8977, 8978, 8979, 8980, 8981, 8982];
+    for (const sid of [...esplanadaS1, ...esplanadaN1]) {
+      expect(p011.stops.filter((s) => s.stopId === sid).length).toBe(2);
+      expect(p032.stops.some((s) => s.stopId === sid)).toBe(true);
+    }
+
+    // Overlapping duplicate pins (<5m apart) on 0.011 are eliminated
+    expect(p011.stops.some((s) => s.stopId === 7374)).toBe(false);
+    expect(p011.stops.some((s) => s.stopId === 7381)).toBe(false);
+
+    // Zero consecutive stops with identical names on 0.011 and 0.032
+    for (const pat of [p011, p032]) {
+      for (let i = 1; i < pat.stops.length; i += 1) {
+        const prevName = stopById.get(pat.stops[i - 1]!.stopId)?.name;
+        const currName = stopById.get(pat.stops[i]!.stopId)?.name;
+        expect(currName).not.toBe(prevName);
+      }
+    }
+  });
 });
