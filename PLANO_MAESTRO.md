@@ -169,8 +169,8 @@
 - Alternativas: Gemini 4 Neon, Gemini Helium, Claude Opus 5.5
 - Placares: LiveBench 2.0 · Data Analysis: Gemini 4 Carbon 86.5, Gemini 4 Neon 85.3, Gemini 4 Hydrogen 83.2 | LiveBench 2.0 · Research: Gemini 4 Neon 94.5, Gemini 4 Carbon 92.5, Gemini Helium 91.4
 
-## [ ] Etapa 11: Reforma visual completa do Busu (identidade própria, zero emojis e ícones SVG)
-- Situação: Não iniciada
+## [x] Etapa 11: Reforma visual completa do Busu (identidade própria, zero emojis e ícones SVG)
+- Situação: Concluída
 - Depende de: etapa 9
 - Objetivo: Refazer o design visual do Busu em src/style.css, index.html, src/ui/icons.ts e templates de src/ui/app.ts, src/ui/live-map.ts e src/ui/map-picker.ts: (1) eliminar 100% dos emojis da interface e popups do mapa, criando biblioteca interna de ícones SVG minimalistas; (2) estabelecer identidade visual própria de mobilidade urbana em Brasília (no mesmo padrão de acabamento, tipografia Plus Jakarta Sans + JetBrains Mono tabular, superfícies neutras com bordas finas, topbar/navegação translúcidas e contraste claro/escuro de HubIA e Controle, mas sem copiar o visual deles); (3) destacar linhas favoritas com seção própria e visual diferenciado na aba Linhas; (4) renomear Trajetos frequentes para Trajetos favoritos (preservando chave frequentTrips no JSON de backup); (5) remover o box verde Recomendado acima do mapa.
 - Entrega verificável: App com zero emojis, ícones SVG consistentes, design system próprio responsivo (360-412px e desktop, tema claro/escuro), linhas favoritas destacadas, rótulo Trajetos favoritos e banner redundante removido.

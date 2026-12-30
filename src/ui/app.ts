@@ -37,6 +37,7 @@ import { UserStore, type BackupImportMode } from '../core/user-store.ts';
 import type { ServiceDayType, TransitLine, TransitPattern } from '../types/transit.ts';
 import type { SavedPlace, ThemePreference, UserStoreData } from '../types/user.ts';
 import { escapeHtml, formatShortDateTimeBrt } from './dom.ts';
+import { renderIcon, type IconName } from './icons.ts';
 import { LiveTransitMap } from './live-map.ts';
 import { openMapPointPicker } from './map-picker.ts';
 
@@ -620,9 +621,9 @@ export class BusuApp {
 
   private renderThemeButton(): string {
     const theme = this.userState.preferences.theme;
-    const icon = theme === 'dark' ? '🌙' : theme === 'light' ? '☀️' : '◐';
+    const iconName: IconName = theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'themeAuto';
     const label = theme === 'dark' ? 'Tema escuro' : theme === 'light' ? 'Tema claro' : 'Tema automático';
-    return `<button type="button" class="icon-btn" data-action="cycle-theme" aria-label="${label}" title="${label}">${icon}</button>`;
+    return `<button type="button" class="icon-btn" data-action="cycle-theme" aria-label="${label}" title="${label}">${renderIcon(iconName, 18)}</button>`;
   }
 
   // ===========================================================================
@@ -638,24 +639,39 @@ export class BusuApp {
       <section class="card">
         <div class="card-title-row">
           <h2>Lugares rápidos</h2>
-          <button type="button" class="btn btn-ghost" data-action="add-saved-place" data-kind="favorite">+ Salvar lugar</button>
+          <button type="button" class="btn btn-ghost" data-action="add-saved-place" data-kind="favorite">${renderIcon('plus', 14)}<span>Salvar lugar</span></button>
         </div>
         <div class="quick-places-grid">
-          <button type="button" class="quick-place-btn" data-action="${homePlace ? 'route-to-place' : 'add-saved-place'}" data-place-id="${homePlace?.id ?? ''}" data-kind="home">
-            <span class="xs muted">🏠 Casa</span>
-            <strong>${homePlace ? escapeHtml(homePlace.label) : 'Definir Casa'}</strong>
+          <button type="button" class="quick-place-btn ${homePlace ? '' : 'is-empty'}" data-action="${homePlace ? 'route-to-place' : 'add-saved-place'}" data-place-id="${homePlace?.id ?? ''}" data-kind="home">
+            <span class="place-icon-badge home">${renderIcon('home', 16)}</span>
+            <span class="quick-place-text">
+              ${
+                homePlace
+                  ? `<span class="xs muted">Casa</span><strong>${escapeHtml(homePlace.label)}</strong>`
+                  : `<strong>Casa</strong><span class="xs muted">Definir local</span>`
+              }
+            </span>
           </button>
-          <button type="button" class="quick-place-btn" data-action="${workPlace ? 'route-to-place' : 'add-saved-place'}" data-place-id="${workPlace?.id ?? ''}" data-kind="work">
-            <span class="xs muted">💼 Trabalho</span>
-            <strong>${workPlace ? escapeHtml(workPlace.label) : 'Definir Trabalho'}</strong>
+          <button type="button" class="quick-place-btn ${workPlace ? '' : 'is-empty'}" data-action="${workPlace ? 'route-to-place' : 'add-saved-place'}" data-place-id="${workPlace?.id ?? ''}" data-kind="work">
+            <span class="place-icon-badge work">${renderIcon('briefcase', 16)}</span>
+            <span class="quick-place-text">
+              ${
+                workPlace
+                  ? `<span class="xs muted">Trabalho</span><strong>${escapeHtml(workPlace.label)}</strong>`
+                  : `<strong>Trabalho</strong><span class="xs muted">Definir local</span>`
+              }
+            </span>
           </button>
           ${otherPlaces
             .slice(0, 4)
             .map(
               (p) => `
               <button type="button" class="quick-place-btn" data-action="route-to-place" data-place-id="${escapeHtml(p.id)}">
-                <span class="xs muted">📍 Salvo</span>
-                <strong>${escapeHtml(p.label)}</strong>
+                <span class="place-icon-badge favorite">${renderIcon('pin', 16)}</span>
+                <span class="quick-place-text">
+                  <span class="xs muted">Salvo</span>
+                  <strong>${escapeHtml(p.label)}</strong>
+                </span>
               </button>
             `,
             )
@@ -674,7 +690,7 @@ export class BusuApp {
                   <span class="list-item-title">${escapeHtml(t.label)}</span>
                   <span class="list-item-sub">${escapeHtml(t.origin.label)} → ${escapeHtml(t.destination.label)}</span>
                 </span>
-                <span class="small muted">→</span>
+                <span class="list-item-chevron">${renderIcon('chevronRight', 16)}</span>
               </button>
             `,
             )
@@ -684,9 +700,9 @@ export class BusuApp {
             <button type="button" class="list-item-btn" data-action="run-reference-trip" data-ref-id="${escapeHtml(ref.id)}">
               <span class="list-item-main">
                 <span class="list-item-title">${escapeHtml(ref.label)}</span>
-                <span class="list-item-sub">Trajeto típico do Plano Piloto · toque para comparar direto vs. integração</span>
+                <span class="list-item-sub">Plano Piloto · direto vs. 1 integração</span>
               </span>
-              <span class="small muted">→</span>
+              <span class="list-item-chevron">${renderIcon('chevronRight', 16)}</span>
             </button>
           `,
           ).join('');
@@ -695,42 +711,43 @@ export class BusuApp {
     const favLinesHtml =
       favLines.length > 0
         ? `<div class="stack">${favLines
-            .map((lineNum) => this.renderLineSummaryRow(lineNum, nowBrt.dayType, nowBrt.minutesSinceMidnight))
+            .map((lineNum) => this.renderLineSummaryRow(lineNum, nowBrt.dayType, nowBrt.minutesSinceMidnight, true))
             .join('')}</div>`
         : `
-          <p class="small muted" style="margin: 0 0 0.65rem;">
+          <p class="small muted" style="margin: 0 0 0.7rem;">
             Toque em uma linha-referência para consultar horários ou favorite suas linhas do dia a dia:
           </p>
           <div class="chips">
             ${REFERENCE_LINES.map(
               (ln) =>
-                `<button type="button" class="chip-btn accent" data-action="open-line" data-line="${ln}">🚌 ${ln}</button>`,
+                `<button type="button" class="chip-btn accent" data-action="open-line" data-line="${ln}">${renderIcon('bus', 14)}<span class="mono">${ln}</span></button>`,
             ).join('')}
           </div>
         `;
 
     return `
       <button type="button" class="hero-search-btn" data-action="go-tab" data-tab="routes">
-        <span>
+        <span class="hero-search-icon">${renderIcon('search', 20)}</span>
+        <span class="hero-search-copy">
           <strong>Para onde vamos?</strong>
           <span class="small muted">Compare ônibus direto vs. 1 integração no Plano Piloto</span>
         </span>
-        <span style="font-size: 1.35rem;">🔎</span>
+        <span class="hero-search-chevron">${renderIcon('chevronRight', 18)}</span>
       </button>
 
       ${quickPlacesHtml}
 
       <section class="card">
         <div class="card-title-row">
-          <h2>${this.userState.frequentTrips.length > 0 ? 'Trajetos frequentes' : 'Trajetos rápidos'}</h2>
-          <span class="xs muted">${nowBrt.dayLabel} · ${nowBrt.timeLabel}</span>
+          <h2>${this.userState.frequentTrips.length > 0 ? 'Trajetos favoritos' : 'Trajetos rápidos'}</h2>
+          <span class="xs muted mono">${nowBrt.dayLabel} · ${nowBrt.timeLabel}</span>
         </div>
         <div class="stack">${tripsHtml}</div>
       </section>
 
-      <section class="card">
+      <section class="card ${favLines.length > 0 ? 'fav-lines-card' : ''}">
         <div class="card-title-row">
-          <h2>Linhas favoritas</h2>
+          <h2 class="section-heading">${favLines.length > 0 ? `<span class="fav-indicator">${renderIcon('starFilled', 16)}</span>` : ''}<span>Linhas favoritas</span></h2>
           <button type="button" class="btn btn-ghost" data-action="go-tab" data-tab="lines">Ver todas (${this.graph.bundle.stats.totalLines})</button>
         </div>
         ${favLinesHtml}
@@ -742,22 +759,29 @@ export class BusuApp {
     lineNumber: string,
     dayType: ServiceDayType,
     nowMin: number,
+    highlightFavorite = true,
   ): string {
     const line = this.graph.lineByNumber.get(lineNumber);
     const pat = this.graph.bundle.patterns.find((p) => p.lineNumber === lineNumber);
     const next = pat ? getNextDeparture(pat, dayType, nowMin) : null;
+    const isFav = this.userState.favoriteLines.includes(lineNumber);
     const nextText = next
       ? `Próxima ${next.timeLabel} (${next.countdownLabel})`
       : 'Sem partida programada hoje';
 
     return `
-      <button type="button" class="list-item-btn" data-action="open-line" data-line="${escapeHtml(lineNumber)}">
+      <button type="button" class="list-item-btn ${highlightFavorite && isFav ? 'is-favorite' : ''}" data-action="open-line" data-line="${escapeHtml(lineNumber)}">
         <span class="line-badge">${escapeHtml(lineNumber)}</span>
         <span class="list-item-main">
           <span class="list-item-title">${escapeHtml(line?.name ?? `Linha ${lineNumber}`)}</span>
-          <span class="list-item-sub">${escapeHtml(nextText)} · ${formatFareBrl(line?.fareBrl ?? 0)}</span>
+          <span class="list-item-sub wrap">${escapeHtml(nextText)} · <span class="mono">${formatFareBrl(line?.fareBrl ?? 0)}</span></span>
         </span>
-        <span class="small muted">›</span>
+        ${
+          isFav
+            ? `<span class="fav-indicator" title="Linha favorita" aria-label="Linha favorita">${renderIcon('starFilled', 15)}</span>`
+            : ''
+        }
+        <span class="list-item-chevron">${renderIcon('chevronRight', 16)}</span>
       </button>
     `;
   }
@@ -770,43 +794,52 @@ export class BusuApp {
 
     const formHtml = `
       <section class="card">
-        <div class="stack">
-          <div class="field-group">
-            <label class="field-label" for="busu-origin-input">Origem</label>
-            <div class="input-row">
-              <input
-                id="busu-origin-input"
-                class="text-input"
-                type="text"
-                autocomplete="off"
-                placeholder="Ex.: SQN 411, Rodoviária, Clube da Aeronáutica…"
-                value="${escapeHtml(this.originQuery)}"
-                data-input="origin"
-              />
-              <button type="button" class="icon-btn" data-action="use-my-location" data-field="origin" title="Usar minha localização" aria-label="Usar minha localização">📍</button>
-              <button type="button" class="icon-btn" data-action="pick-on-map" data-field="origin" title="Escolher origem no mapa" aria-label="Escolher origem no mapa">🗺️</button>
-            </div>
-            <div class="suggestions-menu" data-autocomplete-menu="origin" hidden></div>
+        <div class="itinerary-composer">
+          <div class="itinerary-rail" aria-hidden="true">
+            <span class="rail-dot origin"></span>
+            <span class="rail-line"></span>
+            <span class="rail-dot dest"></span>
           </div>
+          <div class="itinerary-fields">
+            <div class="field-group">
+              <div class="field-header">
+                <label class="field-label" for="busu-origin-input">Origem</label>
+              </div>
+              <div class="input-row">
+                <input
+                  id="busu-origin-input"
+                  class="text-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Ex.: SQN 411, Rodoviária, Clube da Aeronáutica…"
+                  value="${escapeHtml(this.originQuery)}"
+                  data-input="origin"
+                />
+                <button type="button" class="icon-btn" data-action="use-my-location" data-field="origin" title="Usar minha localização" aria-label="Usar minha localização">${renderIcon('crosshair', 18)}</button>
+                <button type="button" class="icon-btn" data-action="pick-on-map" data-field="origin" title="Escolher origem no mapa" aria-label="Escolher origem no mapa">${renderIcon('map', 18)}</button>
+              </div>
+              <div class="suggestions-menu" data-autocomplete-menu="origin" hidden></div>
+            </div>
 
-          <div class="field-group">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <label class="field-label" for="busu-dest-input">Destino</label>
-              <button type="button" class="btn btn-ghost" data-action="swap-endpoints" style="min-height:28px;padding:0.15rem 0.5rem;">⇅ Inverter</button>
+            <div class="field-group">
+              <div class="field-header">
+                <label class="field-label" for="busu-dest-input">Destino</label>
+                <button type="button" class="btn btn-ghost" data-action="swap-endpoints" style="min-height:28px;padding:0.15rem 0.55rem;">${renderIcon('swap', 14)}<span>Inverter</span></button>
+              </div>
+              <div class="input-row">
+                <input
+                  id="busu-dest-input"
+                  class="text-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Ex.: Ministério das Comunicações, APCEF, Santa Lúcia Sul…"
+                  value="${escapeHtml(this.destQuery)}"
+                  data-input="dest"
+                />
+                <button type="button" class="icon-btn" data-action="pick-on-map" data-field="dest" title="Escolher destino no mapa" aria-label="Escolher destino no mapa">${renderIcon('map', 18)}</button>
+              </div>
+              <div class="suggestions-menu" data-autocomplete-menu="dest" hidden></div>
             </div>
-            <div class="input-row">
-              <input
-                id="busu-dest-input"
-                class="text-input"
-                type="text"
-                autocomplete="off"
-                placeholder="Ex.: Ministério das Comunicações, APCEF, Santa Lúcia Sul…"
-                value="${escapeHtml(this.destQuery)}"
-                data-input="dest"
-              />
-              <button type="button" class="icon-btn" data-action="pick-on-map" data-field="dest" title="Escolher destino no mapa" aria-label="Escolher destino no mapa">🗺️</button>
-            </div>
-            <div class="suggestions-menu" data-autocomplete-menu="dest" hidden></div>
           </div>
         </div>
 
@@ -820,24 +853,24 @@ export class BusuApp {
               .join('')}
           </div>
 
-          <button type="button" class="btn btn-ghost ${this.routeUseNow ? 'chip-btn accent' : ''}" data-action="toggle-route-now">
-            ${this.routeUseNow ? '⏱ Agora' : '🕒 Hora fixa'}
+          <button type="button" class="btn btn-ghost ${this.routeUseNow ? 'is-active' : ''}" data-action="toggle-route-now">
+            ${this.routeUseNow ? `${renderIcon('timer', 15)}<span>Agora</span>` : `${renderIcon('clock', 15)}<span>Hora fixa</span>`}
           </button>
 
           ${
             !this.routeUseNow
-              ? `<input type="time" class="text-input" style="width:110px;min-height:36px;padding:0.25rem 0.5rem;" value="${escapeHtml(this.routeCustomTime)}" data-input="route-time" aria-label="Horário de saída" />`
+              ? `<input type="time" class="text-input time-input" value="${escapeHtml(this.routeCustomTime)}" data-input="route-time" aria-label="Horário de saída" />`
               : ''
           }
         </div>
 
         <div class="route-controls-row" style="margin-top:0.75rem;">
           <button type="button" class="btn btn-primary" style="flex:1;" data-action="calculate-route" ${canSearch ? '' : 'disabled'}>
-            Buscar rotas
+            ${renderIcon('search', 16)}<span>Buscar rotas</span>
           </button>
           ${
             canSearch
-              ? `<button type="button" class="btn btn-secondary" data-action="save-current-trip" title="Salvar como trajeto frequente">☆ Salvar</button>`
+              ? `<button type="button" class="btn btn-secondary" data-action="save-current-trip" title="Salvar como trajeto favorito">${renderIcon('star', 16)}<span>Salvar</span></button>`
               : ''
           }
         </div>
@@ -849,7 +882,7 @@ export class BusuApp {
         ${formHtml}
         <section class="card">
           <h3>Sugestões rápidas no Plano Piloto</h3>
-          <p class="small muted" style="margin:0.25rem 0 0.7rem;">
+          <p class="small muted" style="margin:0.25rem 0 0.72rem;">
             Toque em um trajeto pronto ou escolha origem e destino acima (por texto ou no mapa):
           </p>
           <div class="stack">
@@ -860,7 +893,7 @@ export class BusuApp {
                   <span class="list-item-title">${escapeHtml(ref.label)}</span>
                   <span class="list-item-sub">Comparar direto vs. 1 baldeação</span>
                 </span>
-                <span class="small muted">→</span>
+                <span class="list-item-chevron">${renderIcon('chevronRight', 16)}</span>
               </button>
             `,
             ).join('')}
@@ -870,38 +903,36 @@ export class BusuApp {
     }
 
     const cmp = this.routeComparison;
-    const bannerClass =
-      cmp.recommendation === 'transfer_faster' || cmp.recommendation === 'transfer_only'
-        ? 'transfer'
-        : cmp.recommendation === 'direct'
-          ? 'direct'
-          : 'none';
-
-    const savingsBadge =
-      cmp.timeSavedWithTransferMin !== null && cmp.timeSavedWithTransferMin > 0
-        ? `<span class="savings-pill">Integração ganha ${cmp.timeSavedWithTransferMin} min</span>`
-        : '';
-
-    const gpsNote = this.routeLoadingGps
-      ? `<span class="xs muted">Atualizando GPS ao vivo…</span>`
-      : `<span class="xs muted">${escapeHtml(cmp.gps.badgeLabel)} · saída ${formatMinutesAsTime(cmp.query.departureMin)} (${formatDayTypeLabel(cmp.query.dayType)})</span>`;
-
     const activeMapRoute = this.getActiveMapRouteOption(cmp);
     const activeRouteLines = new Set(activeMapRoute?.legs.map((l) => l.lineNumber) ?? []);
     const activeLiveCount = cmp.gps.vehicles.filter((v) => activeRouteLines.has(v.lineNumber)).length;
+    const departureSummary = `Saída ${formatMinutesAsTime(cmp.query.departureMin)} (${formatDayTypeLabel(cmp.query.dayType)})`;
     const routeMapStatusText = this.routeLoadingGps
-      ? 'Atualizando GPS…'
+      ? `Atualizando GPS… · ${departureSummary}`
       : activeLiveCount > 0
         ? `${activeLiveCount} ônibus ao vivo · ${formatSignalAgeLabel(cmp.gps.freshestAgeSeconds)}`
-        : cmp.gps.badgeLabel;
+        : `${cmp.gps.badgeLabel} · ${departureSummary}`;
 
     const mapSwitchButtons =
       cmp.bestDirect && cmp.bestTransfer
         ? `
           <div class="segmented" role="group" aria-label="Alternar traçado no mapa">
-            <button type="button" class="${activeMapRoute?.id === cmp.bestDirect.id ? 'active' : ''}" data-action="select-map-route" data-route-id="${escapeHtml(cmp.bestDirect.id)}">Direto (${cmp.bestDirect.totalDurationMin}m)</button>
-            <button type="button" class="${activeMapRoute?.id === cmp.bestTransfer.id ? 'active' : ''}" data-action="select-map-route" data-route-id="${escapeHtml(cmp.bestTransfer.id)}">1 integração (${cmp.bestTransfer.totalDurationMin}m)</button>
+            <button type="button" class="${activeMapRoute?.id === cmp.bestDirect.id ? 'active' : ''}" data-action="select-map-route" data-route-id="${escapeHtml(cmp.bestDirect.id)}">Direto (<span class="mono">${cmp.bestDirect.totalDurationMin}m</span>)</button>
+            <button type="button" class="${activeMapRoute?.id === cmp.bestTransfer.id ? 'active' : ''}" data-action="select-map-route" data-route-id="${escapeHtml(cmp.bestTransfer.id)}">1 integração (<span class="mono">${cmp.bestTransfer.totalDurationMin}m</span>)</button>
           </div>
+        `
+        : '';
+
+    const noRoutesHtml =
+      cmp.recommendation === 'none'
+        ? `
+          <section class="card empty-route-card">
+            <span class="empty-route-icon">${renderIcon('alert', 19)}</span>
+            <div style="flex:1;min-width:0;">
+              <strong>Sem rotas neste horário</strong>
+              <p class="small muted" style="margin:0.2rem 0 0;">${escapeHtml(cmp.recommendationReason)}</p>
+            </div>
+          </section>
         `
         : '';
 
@@ -915,7 +946,8 @@ export class BusuApp {
             </div>
             <div class="map-card-tools">
               ${mapSwitchButtons}
-              <button type="button" class="icon-btn" data-action="toggle-route-map-size" title="${this.routeMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}" aria-label="${this.routeMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}">${this.routeMapExpanded ? '⤡' : '⤢'}</button>
+              <button type="button" class="icon-btn icon-btn-sm" data-action="refresh-route-gps" title="Atualizar GPS ao vivo" aria-label="Atualizar GPS ao vivo">${renderIcon('refresh', 16)}</button>
+              <button type="button" class="icon-btn icon-btn-sm" data-action="toggle-route-map-size" title="${this.routeMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}" aria-label="${this.routeMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}">${renderIcon(this.routeMapExpanded ? 'collapse' : 'expand', 16)}</button>
             </div>
           </div>
           <div class="map-slot ${this.routeMapExpanded ? 'expanded' : ''}" data-map-slot="route"></div>
@@ -978,15 +1010,7 @@ export class BusuApp {
 
     return `
       ${formHtml}
-      <section class="rec-banner ${bannerClass}">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
-          ${savingsBadge || `<strong>${cmp.recommendation === 'direct' ? 'Recomendado: Ônibus direto' : cmp.recommendation === 'none' ? 'Sem rotas neste horário' : 'Recomendado: 1 integração'}</strong>`}
-          <button type="button" class="btn btn-ghost" data-action="refresh-route-gps" style="min-height:30px;padding:0.15rem 0.55rem;">↻ GPS</button>
-        </div>
-        <div class="small"><strong>${escapeHtml(cmp.recommendationReason)}</strong></div>
-        ${gpsNote}
-      </section>
-
+      ${noRoutesHtml}
       ${routeMapHtml}
       ${compareCards}
       ${extrasHtml}
@@ -1012,12 +1036,12 @@ export class BusuApp {
       <article class="route-card ${isRecommended ? 'recommended' : ''} ${isShownOnMap ? 'map-selected' : ''}">
         <div class="route-card-head">
           <div>
-            <div class="xs muted" style="font-weight:700;text-transform:uppercase;">${escapeHtml(heading)}</div>
+            <div class="eyebrow">${escapeHtml(heading)}</div>
             <div class="duration-big">${opt.totalDurationMin} min</div>
-            <div class="xs muted">${formatMinutesAsTime(opt.departureMin)} → ${formatMinutesAsTime(opt.arrivalMin)} · ${formatFareBrl(opt.estimatedFareBrl)}</div>
+            <div class="route-time-range">${formatMinutesAsTime(opt.departureMin)} → ${formatMinutesAsTime(opt.arrivalMin)} · ${formatFareBrl(opt.estimatedFareBrl)}</div>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.3rem;">
-            ${isRecommended ? `<span class="xs" style="color:var(--ok);font-weight:800;">★ Recomendada</span>` : ''}
+          <div class="route-card-badges">
+            ${isRecommended ? `<span class="recommended-pill">${renderIcon('check', 13)}<span>Recomendada</span></span>` : ''}
             ${savingsPill}
             <button
               type="button"
@@ -1025,21 +1049,21 @@ export class BusuApp {
               data-action="select-map-route"
               data-route-id="${escapeHtml(opt.id)}"
               data-scroll-map="true"
-            >${isShownOnMap ? '🗺️ No mapa' : '🗺️ Ver no mapa'}</button>
+            >${renderIcon('map', 13)}<span>${isShownOnMap ? 'No mapa' : 'Ver no mapa'}</span></button>
           </div>
         </div>
 
         <div class="route-metrics">
-          <span class="metric-tag">🚶 ${opt.totalWalkMin} min (${formatDistanceLabel(opt.totalWalkMeters)})</span>
-          <span class="metric-tag">⏳ Espera ${opt.totalWaitMin} min</span>
-          <span class="metric-tag">🚌 Viagem ${opt.totalRideMin} min</span>
-          ${isRealtime ? `<span class="metric-tag live">● GPS ao vivo</span>` : ''}
+          <span class="metric-tag">${renderIcon('walk', 13)}<span>${opt.totalWalkMin} min (${formatDistanceLabel(opt.totalWalkMeters)})</span></span>
+          <span class="metric-tag">${renderIcon('clock', 13)}<span>Espera ${opt.totalWaitMin} min</span></span>
+          <span class="metric-tag">${renderIcon('bus', 13)}<span>Viagem ${opt.totalRideMin} min</span></span>
+          ${isRealtime ? `<span class="metric-tag live"><span class="live-pulse-dot" aria-hidden="true"></span><span>GPS ao vivo</span></span>` : ''}
         </div>
 
         <div class="leg-block">
-          <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-            <button type="button" class="line-badge" style="border:0;" data-action="open-line" data-line="${escapeHtml(leg1.lineNumber)}">${escapeHtml(leg1.lineNumber)}</button>
-            <span class="small"><strong>${formatMinutesAsTime(leg1.boardMin)}</strong> → ${formatMinutesAsTime(leg1.alightMin)} (${leg1.rideMin} min)</span>
+          <div class="leg-head">
+            <button type="button" class="line-badge" data-action="open-line" data-line="${escapeHtml(leg1.lineNumber)}">${escapeHtml(leg1.lineNumber)}</button>
+            <span class="leg-times"><strong>${formatMinutesAsTime(leg1.boardMin)}</strong> → ${formatMinutesAsTime(leg1.alightMin)} <span class="muted">(${leg1.rideMin} min)</span></span>
           </div>
           <div class="xs muted">Embarque: ${escapeHtml(leg1.boardStop.name)}</div>
           <div class="xs muted">Desembarque: ${escapeHtml(leg1.alightStop.name)} (${leg1.stopsCount} paradas)</div>
@@ -1049,12 +1073,13 @@ export class BusuApp {
           opt.transfer && leg2
             ? `
             <div class="transfer-callout">
-              🔁 Baldeação em ${escapeHtml(opt.transfer.fromStop.name)}${opt.transfer.walkMeters > 0 ? ` → ${escapeHtml(opt.transfer.toStop.name)} (${opt.transfer.walkMeters} m)` : ''} · espera ${opt.transfer.waitMin} min
+              ${renderIcon('transfer', 15)}
+              <span>Baldeação em ${escapeHtml(opt.transfer.fromStop.name)}${opt.transfer.walkMeters > 0 ? ` → ${escapeHtml(opt.transfer.toStop.name)} (${opt.transfer.walkMeters} m)` : ''} · espera ${opt.transfer.waitMin} min</span>
             </div>
             <div class="leg-block leg-2">
-              <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-                <button type="button" class="line-badge secondary" style="border:0;" data-action="open-line" data-line="${escapeHtml(leg2.lineNumber)}">${escapeHtml(leg2.lineNumber)}</button>
-                <span class="small"><strong>${formatMinutesAsTime(leg2.boardMin)}</strong> → ${formatMinutesAsTime(leg2.alightMin)} (${leg2.rideMin} min)</span>
+              <div class="leg-head">
+                <button type="button" class="line-badge secondary" data-action="open-line" data-line="${escapeHtml(leg2.lineNumber)}">${escapeHtml(leg2.lineNumber)}</button>
+                <span class="leg-times"><strong>${formatMinutesAsTime(leg2.boardMin)}</strong> → ${formatMinutesAsTime(leg2.alightMin)} <span class="muted">(${leg2.rideMin} min)</span></span>
               </div>
               <div class="xs muted">Embarque: ${escapeHtml(leg2.boardStop.name)}</div>
               <div class="xs muted">Desembarque: ${escapeHtml(leg2.alightStop.name)} (${leg2.stopsCount} paradas)</div>
@@ -1076,6 +1101,11 @@ export class BusuApp {
 
     const nowBrt = getBrasiliaNow();
     const trimmed = this.lineSearchQuery.trim();
+    const favLineObjects = this.userState.favoriteLines
+      .map((n) => this.graph.lineByNumber.get(n))
+      .filter((l): l is TransitLine => Boolean(l));
+    const favSet = new Set(favLineObjects.map((l) => l.number));
+
     let matchedLines: TransitLine[];
 
     if (trimmed) {
@@ -1087,17 +1117,38 @@ export class BusuApp {
         .map((h) => (h.lineNumber ? this.graph.lineByNumber.get(h.lineNumber) : undefined))
         .filter((l): l is TransitLine => Boolean(l));
     } else {
-      // Show favorites + reference lines first, then first 30 lines
-      const priority = [...new Set([...this.userState.favoriteLines, ...REFERENCE_LINES])];
-      const prioritySet = new Set(priority);
-      const head = priority
+      const refOnly = REFERENCE_LINES.filter((n) => !favSet.has(n));
+      const refSet = new Set<string>(refOnly);
+      const head = refOnly
         .map((n) => this.graph.lineByNumber.get(n))
         .filter((l): l is TransitLine => Boolean(l));
       const rest = this.graph.bundle.lines
-        .filter((l) => !prioritySet.has(l.number))
+        .filter((l) => !favSet.has(l.number) && !refSet.has(l.number))
         .slice(0, 30);
       matchedLines = [...head, ...rest];
     }
+
+    const favoritesSectionHtml =
+      !trimmed && favLineObjects.length > 0
+        ? `
+          <section class="card fav-lines-card">
+            <div class="card-title-row">
+              <h2 class="section-heading">
+                <span class="fav-indicator">${renderIcon('starFilled', 16)}</span>
+                <span>Suas linhas favoritas</span>
+              </h2>
+              <span class="fav-section-pill">${renderIcon('starFilled', 12)}<span class="mono">${favLineObjects.length}</span></span>
+            </div>
+            <div class="stack">
+              ${favLineObjects
+                .map((l) =>
+                  this.renderLineSummaryRow(l.number, nowBrt.dayType, nowBrt.minutesSinceMidnight, true),
+                )
+                .join('')}
+            </div>
+          </section>
+        `
+        : '';
 
     return `
       <section class="card">
@@ -1107,7 +1158,7 @@ export class BusuApp {
             id="busu-line-search"
             class="text-input"
             type="search"
-            placeholder="Número ou corredor: 116.1, 0.032, L2 Norte, Esplanada…"
+            placeholder="Ex.: 116.1, 0.032, L2 Norte, Esplanada…"
             value="${escapeHtml(this.lineSearchQuery)}"
             data-input="line-search"
           />
@@ -1115,22 +1166,24 @@ export class BusuApp {
         <div class="chips" style="margin-top:0.65rem;">
           ${REFERENCE_LINES.map(
             (ln) =>
-              `<button type="button" class="chip-btn accent" data-action="open-line" data-line="${ln}">${ln}</button>`,
+              `<button type="button" class="chip-btn accent" data-action="open-line" data-line="${ln}">${renderIcon('bus', 13)}<span class="mono">${ln}</span></button>`,
           ).join('')}
         </div>
       </section>
 
+      ${favoritesSectionHtml}
+
       <section class="card">
         <div class="card-title-row">
-          <h2>${trimmed ? `Resultados (${matchedLines.length})` : 'Linhas em destaque'}</h2>
-          <span class="xs muted">${nowBrt.dayLabel} · ${nowBrt.timeLabel}</span>
+          <h2>${trimmed ? `Resultados (${matchedLines.length})` : favLineObjects.length > 0 ? 'Outras linhas em destaque' : 'Linhas em destaque'}</h2>
+          <span class="xs muted mono">${nowBrt.dayLabel} · ${nowBrt.timeLabel}</span>
         </div>
         <div class="stack">
           ${
             matchedLines.length > 0
               ? matchedLines
                   .map((l) =>
-                    this.renderLineSummaryRow(l.number, nowBrt.dayType, nowBrt.minutesSinceMidnight),
+                    this.renderLineSummaryRow(l.number, nowBrt.dayType, nowBrt.minutesSinceMidnight, true),
                   )
                   .join('')
               : `<p class="small muted" style="margin:0;">Nenhuma linha encontrada para "${escapeHtml(trimmed)}".</p>`
@@ -1162,31 +1215,32 @@ export class BusuApp {
     const liveInfoHtml = this.lineGpsLoading
       ? `<span class="xs muted">Consultando ônibus ao vivo…</span>`
       : liveBuses.length > 0
-        ? `<span class="xs" style="color:var(--ok);font-weight:700;">● ${liveBuses.length} ônibus ao vivo agora (${formatSignalAgeLabel(this.lineLiveSnapshot?.freshestAgeSeconds ?? null)})</span>`
+        ? `<span class="xs inline-meta" style="color:var(--ok);font-weight:700;"><span class="live-pulse-dot" aria-hidden="true"></span><span>${liveBuses.length} ônibus ao vivo agora (${formatSignalAgeLabel(this.lineLiveSnapshot?.freshestAgeSeconds ?? null)})</span></span>`
         : `<span class="xs muted">${escapeHtml(this.lineLiveSnapshot?.badgeLabel ?? 'Horário programado')}</span>`;
 
     return `
       <section class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.75rem;">
-          <button type="button" class="btn btn-ghost" data-action="close-line-detail">← Linhas</button>
-          <div style="display:flex;gap:0.4rem;">
-            <button type="button" class="btn btn-ghost" data-action="refresh-line-gps">↻ GPS</button>
+        <div class="detail-nav-row">
+          <button type="button" class="btn btn-ghost" data-action="close-line-detail">${renderIcon('arrowLeft', 15)}<span>Linhas</span></button>
+          <div class="detail-actions">
+            <button type="button" class="btn btn-ghost" data-action="refresh-line-gps">${renderIcon('refresh', 14)}<span>GPS</span></button>
             <button
               type="button"
               class="icon-btn ${isFav ? 'fav-active' : ''}"
               data-action="toggle-fav-line"
               data-line="${escapeHtml(lineNumber)}"
               aria-label="${isFav ? 'Remover linha dos favoritos' : 'Favoritar linha'}"
-            >${isFav ? '★' : '☆'}</button>
+              title="${isFav ? 'Remover linha dos favoritos' : 'Favoritar linha'}"
+            >${renderIcon(isFav ? 'starFilled' : 'star', 17)}</button>
           </div>
         </div>
 
-        <div style="display:flex;align-items:flex-start;gap:0.65rem;">
-          <span class="line-badge" style="font-size:1.05rem;padding:0.35rem 0.65rem;">${escapeHtml(line.number)}</span>
+        <div class="line-header-block">
+          <span class="line-badge lg">${escapeHtml(line.number)}</span>
           <div style="min-width:0;flex:1;">
             <h2 style="font-size:1rem;line-height:1.3;">${escapeHtml(line.name)}</h2>
             <div class="xs muted" style="margin-top:0.2rem;">
-              ${formatFareBrl(line.fareBrl)} · ${pattern.durationMin} min percurso · ${formatDistanceLabel(pattern.lengthMeters)}
+              <span class="mono">${formatFareBrl(line.fareBrl)}</span> · <span class="mono">${pattern.durationMin} min</span> percurso · <span class="mono">${formatDistanceLabel(pattern.lengthMeters)}</span>
             </div>
             <div class="xs muted">${escapeHtml(line.operators.join(' / '))}</div>
           </div>
@@ -1195,7 +1249,7 @@ export class BusuApp {
         ${
           patterns.length > 1
             ? `
-            <div class="segmented" style="margin-top:0.75rem;" role="group" aria-label="Sentido da linha">
+            <div class="segmented" style="margin-top:0.8rem;" role="group" aria-label="Sentido da linha">
               ${patterns
                 .map(
                   (p) =>
@@ -1207,15 +1261,15 @@ export class BusuApp {
             : ''
         }
 
-        <div class="countdown-hero" style="margin-top:0.85rem;">
-          <div>
-            <div class="xs muted" style="font-weight:700;text-transform:uppercase;">Próxima partida (${nowBrt.dayLabel})</div>
+        <div class="countdown-hero">
+          <div style="min-width:0;">
+            <div class="eyebrow">Próxima partida (${nowBrt.dayLabel})</div>
             <div class="countdown-big">${nextToday ? escapeHtml(nextToday.countdownLabel) : 'Sem partidas hoje'}</div>
-            <div style="margin-top:0.25rem;">${liveInfoHtml}</div>
+            <div style="margin-top:0.28rem;">${liveInfoHtml}</div>
           </div>
           ${
             nextToday
-              ? `<div style="text-align:right;"><div class="xs muted">Terminal</div><strong style="font-size:1.25rem;">${nextToday.timeLabel}</strong></div>`
+              ? `<div class="countdown-terminal"><div class="xs muted">Terminal</div><strong class="countdown-terminal-time">${nextToday.timeLabel}</strong></div>`
               : ''
           }
         </div>
@@ -1234,7 +1288,7 @@ export class BusuApp {
             }</div>
           </div>
           <div class="map-card-tools">
-            <button type="button" class="icon-btn" data-action="toggle-line-map-size" title="${this.lineMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}" aria-label="${this.lineMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}">${this.lineMapExpanded ? '⤡' : '⤢'}</button>
+            <button type="button" class="icon-btn icon-btn-sm" data-action="toggle-line-map-size" title="${this.lineMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}" aria-label="${this.lineMapExpanded ? 'Compactar mapa' : 'Expandir mapa'}">${renderIcon(this.lineMapExpanded ? 'collapse' : 'expand', 16)}</button>
           </div>
         </div>
         <div class="map-slot ${this.lineMapExpanded ? 'expanded' : ''}" data-map-slot="line"></div>
@@ -1296,12 +1350,12 @@ export class BusuApp {
                   </button>
                   <button
                     type="button"
-                    class="icon-btn ${isStopFav ? 'fav-active' : ''}"
-                    style="width:32px;height:32px;font-size:0.9rem;"
+                    class="icon-btn icon-btn-sm ${isStopFav ? 'fav-active' : ''}"
                     data-action="toggle-fav-stop"
                     data-stop-id="${stop.id}"
                     aria-label="${isStopFav ? 'Desfavoritar parada' : 'Favoritar parada'}"
-                  >${isStopFav ? '★' : '☆'}</button>
+                    title="${isStopFav ? 'Desfavoritar parada' : 'Favoritar parada'}"
+                  >${renderIcon(isStopFav ? 'starFilled' : 'star', 15)}</button>
                 </div>
               `;
             })
@@ -1325,7 +1379,7 @@ export class BusuApp {
         <div class="setting-row">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">
             <label for="pref-min-gain"><strong>Ganho mínimo para sugerir baldeação</strong></label>
-            <strong style="color:var(--accent);white-space:nowrap;flex-shrink:0;">${prefs.minTransferGainMin} min</strong>
+            <strong class="mono" style="color:var(--accent);white-space:nowrap;flex-shrink:0;">${prefs.minTransferGainMin} min</strong>
           </div>
           <span class="xs muted">Só destaca 1 integração quando economizar pelo menos este tempo frente ao ônibus direto.</span>
           <input id="pref-min-gain" type="range" min="1" max="25" step="1" value="${prefs.minTransferGainMin}" data-pref="minTransferGainMin" />
@@ -1334,7 +1388,7 @@ export class BusuApp {
         <div class="setting-row">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">
             <label for="pref-max-walk"><strong>Caminhada máxima até o ponto</strong></label>
-            <strong style="color:var(--accent);white-space:nowrap;flex-shrink:0;">${prefs.maxWalkMeters} m</strong>
+            <strong class="mono" style="color:var(--accent);white-space:nowrap;flex-shrink:0;">${prefs.maxWalkMeters} m</strong>
           </div>
           <input id="pref-max-walk" type="range" min="200" max="1200" step="50" value="${prefs.maxWalkMeters}" data-pref="maxWalkMeters" />
         </div>
@@ -1361,45 +1415,50 @@ export class BusuApp {
       <section class="card">
         <div class="card-title-row">
           <h2>Lugares salvos (${this.userState.savedPlaces.length})</h2>
-          <button type="button" class="btn btn-ghost" data-action="add-saved-place" data-kind="favorite">+ Adicionar</button>
+          <button type="button" class="btn btn-ghost" data-action="add-saved-place" data-kind="favorite">${renderIcon('plus', 14)}<span>Adicionar</span></button>
         </div>
         ${
           this.userState.savedPlaces.length > 0
             ? `<div class="stack">
                 ${this.userState.savedPlaces
-                  .map(
-                    (p) => `
+                  .map((p) => {
+                    const iconName: IconName =
+                      p.kind === 'home' ? 'home' : p.kind === 'work' ? 'briefcase' : 'pin';
+                    const badgeClass =
+                      p.kind === 'home' ? 'home' : p.kind === 'work' ? 'work' : 'favorite';
+                    return `
                     <div class="stop-row">
+                      <span class="place-icon-badge ${badgeClass}">${renderIcon(iconName, 16)}</span>
                       <div class="list-item-main">
-                        <span class="list-item-title">${p.kind === 'home' ? '🏠 ' : p.kind === 'work' ? '💼 ' : '📍 '}${escapeHtml(p.label)}</span>
+                        <span class="list-item-title">${escapeHtml(p.label)}</span>
                         <span class="list-item-sub">${escapeHtml(p.address ?? `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`)}</span>
                       </div>
-                      <button type="button" class="btn btn-danger" style="min-height:34px;padding:0.25rem 0.6rem;font-size:0.78rem;" data-action="remove-place" data-place-id="${escapeHtml(p.id)}">Remover</button>
+                      <button type="button" class="btn btn-danger" style="min-height:34px;padding:0.25rem 0.6rem;font-size:0.78rem;" data-action="remove-place" data-place-id="${escapeHtml(p.id)}" aria-label="Remover ${escapeHtml(p.label)}">${renderIcon('trash', 14)}<span>Remover</span></button>
                     </div>
-                  `,
-                  )
+                  `;
+                  })
                   .join('')}
               </div>`
-            : `<p class="small muted" style="margin:0;">Nenhum lugar salvo ainda. Defina Casa, Trabalho ou seus pontos frequentes.</p>`
+            : `<p class="small muted" style="margin:0;">Nenhum lugar salvo ainda. Defina Casa, Trabalho ou seus pontos favoritos.</p>`
         }
       </section>
 
       <section class="card">
         <h2>Backup e restauração (JSON · schema v${APP_IDENTITY.userSchemaVersion})</h2>
         <p class="small muted" style="margin:0.25rem 0 0.75rem;">
-          Seus lugares, trajetos frequentes, linhas/paradas favoritas e preferências ficam salvos localmente no aparelho. Exporte em JSON para migrar ou manter cópia de segurança.
+          Seus lugares, trajetos favoritos, linhas/paradas favoritas e preferências ficam salvos localmente no aparelho. Exporte em JSON para migrar ou manter cópia de segurança.
         </p>
 
         <div class="route-controls-row" style="margin-top:0;">
-          <button type="button" class="btn btn-primary" data-action="export-backup-download">⬇ Baixar JSON</button>
-          <button type="button" class="btn btn-secondary" data-action="export-backup-copy">📋 Copiar JSON</button>
+          <button type="button" class="btn btn-primary" data-action="export-backup-download">${renderIcon('download', 16)}<span>Baixar JSON</span></button>
+          <button type="button" class="btn btn-secondary" data-action="export-backup-copy">${renderIcon('copy', 16)}<span>Copiar JSON</span></button>
         </div>
 
         <div class="setting-row" style="margin-top:0.75rem;border-top:1px solid var(--border);">
           <strong>Importar backup JSON</strong>
           <div class="route-controls-row" style="margin-top:0.25rem;">
             <label class="btn btn-secondary" style="cursor:pointer;">
-              📂 Escolher arquivo .json
+              ${renderIcon('upload', 16)}<span>Escolher arquivo .json</span>
               <input type="file" accept=".json,application/json" style="display:none;" data-input="backup-file" />
             </label>
             <div class="segmented" role="group" aria-label="Modo de importação">
@@ -1422,7 +1481,7 @@ export class BusuApp {
 
           ${
             this.backupFeedback
-              ? `<div class="alert ${this.backupFeedback.kind}" role="status">${escapeHtml(this.backupFeedback.text)}</div>`
+              ? `<div class="alert ${this.backupFeedback.kind}" role="status">${renderIcon(this.backupFeedback.kind === 'ok' ? 'check' : 'alert', 16)}<span>${escapeHtml(this.backupFeedback.text)}</span></div>`
               : ''
           }
         </div>
@@ -1431,8 +1490,8 @@ export class BusuApp {
       <section class="card">
         <h3>Base offline do Plano Piloto</h3>
         <p class="small muted" style="margin:0.35rem 0 0;">
-          Atualizada em ${escapeHtml(formatShortDateTimeBrt(bundle.generatedAtIso))} (BRT) ·
-          ${bundle.stats.totalLines} linhas · ${bundle.stats.totalStops} paradas · ${bundle.stats.totalTransfers} integrações a pé.
+          Atualizada em <span class="mono">${escapeHtml(formatShortDateTimeBrt(bundle.generatedAtIso))}</span> (BRT) ·
+          <span class="mono">${bundle.stats.totalLines}</span> linhas · <span class="mono">${bundle.stats.totalStops}</span> paradas · <span class="mono">${bundle.stats.totalTransfers}</span> integrações a pé.
         </p>
         <p class="xs muted" style="margin:0.35rem 0 0;">
           Dados abertos da SEMOB-DF. Projeto independente, sem vínculo oficial com o GDF.
@@ -1457,10 +1516,18 @@ export class BusuApp {
     else if (this.activeTab === 'lines') bodyHtml = this.renderLinesTab();
     else bodyHtml = this.renderSettingsTab();
 
+    const navItems: ReadonlyArray<readonly [ActiveTab, IconName, string]> = [
+      ['home', 'home', 'Início'],
+      ['routes', 'compass', 'Rotas'],
+      ['lines', 'bus', 'Linhas'],
+      ['settings', 'settings', 'Ajustes'],
+    ];
+
     this.root.innerHTML = `
       <div class="app-layout">
         <header class="topbar">
           <div class="brand-group">
+            <span class="brand-logo" aria-hidden="true">${renderIcon('brandMark', 28)}</span>
             <div class="brand-row">
               <h1 class="brand">${APP_IDENTITY.appName}</h1>
               <span class="brand-sub">Plano Piloto</span>
@@ -1473,24 +1540,17 @@ export class BusuApp {
         </header>
 
         <main class="main-content">
-          ${this.toastText ? `<div class="alert ok" role="status">${escapeHtml(this.toastText)}</div>` : ''}
+          ${this.toastText ? `<div class="alert ok" role="status">${renderIcon('check', 16)}<span>${escapeHtml(this.toastText)}</span></div>` : ''}
           ${bodyHtml}
         </main>
 
         <nav class="bottom-nav" aria-label="Navegação principal">
           <div class="bottom-nav-inner">
-            ${(
-              [
-                ['home', '🏠', 'Início'],
-                ['routes', '🧭', 'Rotas'],
-                ['lines', '🚌', 'Linhas'],
-                ['settings', '⚙️', 'Ajustes'],
-              ] as const
-            )
+            ${navItems
               .map(
                 ([tab, ico, label]) => `
                 <button type="button" class="nav-btn ${this.activeTab === tab ? 'active' : ''}" data-action="go-tab" data-tab="${tab}" aria-current="${this.activeTab === tab ? 'page' : 'false'}">
-                  <span class="nav-ico" aria-hidden="true">${ico}</span>
+                  <span class="nav-ico-wrap" aria-hidden="true">${renderIcon(ico, 20)}</span>
                   <span>${label}</span>
                 </button>
               `,
@@ -1768,7 +1828,7 @@ export class BusuApp {
                 lon: this.selectedDest.lon,
               },
             });
-            this.showToast('Trajeto salvo nos seus frequentes!');
+            this.showToast('Trajeto salvo nos seus favoritos.');
           }
           break;
         }

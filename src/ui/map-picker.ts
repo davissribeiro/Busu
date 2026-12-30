@@ -5,6 +5,7 @@ import { resolveMapPoint, type GeocodedPlace } from '../core/geocoder.ts';
 import type { TransitGraphIndex } from '../core/router.ts';
 import { formatDistanceLabel } from '../core/schedule-utils.ts';
 import { escapeHtml } from './dom.ts';
+import { renderIcon } from './icons.ts';
 import { DF_MAX_BOUNDS, OSM_TILE_URL, PLANO_PILOTO_CENTER } from './live-map.ts';
 
 /**
@@ -59,7 +60,7 @@ export function openMapPointPicker(options: {
           <h3>${escapeHtml(options.title)}</h3>
           <p class="muted small" style="margin:0.15rem 0 0;">Toque no mapa ou em uma parada para escolher o ponto</p>
         </div>
-        <button type="button" class="icon-btn" data-action="close" aria-label="Fechar mapa">✕</button>
+        <button type="button" class="icon-btn" data-action="close" aria-label="Fechar mapa">${renderIcon('close', 18)}</button>
       </div>
 
       <div class="chips picker-quick-chips" aria-label="Atalhos de região">
@@ -135,9 +136,9 @@ export function openMapPointPicker(options: {
   for (const stop of options.graph.bundle.stops) {
     L.circleMarker([stop.lat, stop.lon], {
       radius: stop.isTerminal ? 5.5 : 3.2,
-      color: stop.isTerminal ? '#0f4c81' : '#ffffff',
+      color: stop.isTerminal ? '#1d4ed8' : '#ffffff',
       weight: stop.isTerminal ? 2 : 1,
-      fillColor: stop.isTerminal ? '#ffffff' : '#0f4c81',
+      fillColor: stop.isTerminal ? '#ffffff' : '#1d4ed8',
       fillOpacity: stop.isTerminal ? 1 : 0.72,
       renderer: canvasRenderer,
     })
@@ -151,17 +152,17 @@ export function openMapPointPicker(options: {
   // Selection feedback layers (pin + walk radius + nearest stop dashed line)
   const walkRadiusCircle = L.circle([initialLat, initialLon], {
     radius: options.maxWalkMeters,
-    color: '#0d6838',
+    color: '#059669',
     weight: 1.5,
     dashArray: '4 4',
-    fillColor: '#0d6838',
+    fillColor: '#059669',
     fillOpacity: 0.08,
     interactive: false,
     renderer: canvasRenderer,
   }).addTo(map);
 
   const walkHintLine = L.polyline([], {
-    color: '#0d6838',
+    color: '#059669',
     weight: 2.5,
     dashArray: '4 6',
     opacity: 0.85,
@@ -172,7 +173,7 @@ export function openMapPointPicker(options: {
   const pickedMarker = L.marker([initialLat, initialLon], {
     icon: L.divIcon({
       className: 'busu-pin-marker busu-pin-origin',
-      html: '<span class="busu-pin-bubble">📍</span>',
+      html: `<span class="busu-pin-bubble">${renderIcon('pin', 16)}</span>`,
       iconSize: [32, 32],
       iconAnchor: [16, 16],
     }),

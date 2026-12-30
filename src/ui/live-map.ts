@@ -14,6 +14,7 @@ import { formatDistanceLabel } from '../core/schedule-utils.ts';
 import type { NormalizedLiveBus } from '../types/semob.ts';
 import type { TransitPattern } from '../types/transit.ts';
 import { escapeHtml } from './dom.ts';
+import { renderIcon } from './icons.ts';
 
 export const PLANO_PILOTO_CENTER: LatLngTuple = [-15.79385, -47.8825];
 export const DF_MAX_BOUNDS: [LatLngTuple, LatLngTuple] = [
@@ -23,15 +24,19 @@ export const DF_MAX_BOUNDS: [LatLngTuple, LatLngTuple] = [
 
 export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-const LEG1_COLOR = '#0f4c81';
+const LEG1_COLOR = '#1d4ed8';
 const LEG2_COLOR = '#7c3aed';
-const WALK_COLOR = '#475569';
+const WALK_COLOR = '#64748b';
 const HALO_COLOR = '#ffffff';
 
-function createPinIcon(label: string, variant: 'origin' | 'dest' | 'transfer'): L.DivIcon {
+function createPinIcon(
+  content: string,
+  variant: 'origin' | 'dest' | 'transfer',
+  isRawHtml = false,
+): L.DivIcon {
   return L.divIcon({
     className: `busu-pin-marker busu-pin-${variant}`,
-    html: `<span class="busu-pin-bubble">${escapeHtml(label)}</span>`,
+    html: `<span class="busu-pin-bubble">${isRawHtml ? content : escapeHtml(content)}</span>`,
     iconSize: variant === 'transfer' ? [34, 34] : [30, 30],
     iconAnchor: variant === 'transfer' ? [17, 17] : [15, 15],
     popupAnchor: [0, -16],
@@ -45,8 +50,8 @@ function createBusIcon(
 ): L.DivIcon {
   const arrowHtml =
     headingDeg !== null
-      ? `<span class="busu-bus-arrow" style="transform: rotate(${Math.round(headingDeg)}deg);" aria-hidden="true">▲</span>`
-      : `<span class="busu-bus-dot" aria-hidden="true">●</span>`;
+      ? `<span class="busu-bus-arrow" style="transform: rotate(${Math.round(headingDeg)}deg);" aria-hidden="true">${renderIcon('navigation', 10)}</span>`
+      : `<span class="busu-bus-dot" aria-hidden="true"></span>`;
 
   return L.divIcon({
     className: `busu-bus-marker busu-bus-${variant}`,
@@ -76,10 +81,10 @@ function buildBusPopupHtml(
 
   return `
     <div class="busu-popup">
-      <div class="busu-popup-title">🚌 ${escapeHtml(info.title)}</div>
+      <div class="busu-popup-title">${renderIcon('bus', 14)}<span>${escapeHtml(info.title)}</span></div>
       <div class="busu-popup-row"><strong>${escapeHtml(info.directionLabel)}</strong></div>
-      <div class="busu-popup-row">⚡ ${escapeHtml(info.speedLabel)} · 📡 ${escapeHtml(info.signalAgeLabel)}</div>
-      ${info.nextStopLabel ? `<div class="busu-popup-row">📍 ${escapeHtml(info.nextStopLabel)}</div>` : ''}
+      <div class="busu-popup-row">${renderIcon('gauge', 13)}<span>${escapeHtml(info.speedLabel)}</span> · ${renderIcon('radar', 13)}<span>${escapeHtml(info.signalAgeLabel)}</span></div>
+      ${info.nextStopLabel ? `<div class="busu-popup-row">${renderIcon('pin', 13)}<span>${escapeHtml(info.nextStopLabel)}</span></div>` : ''}
       <div class="busu-popup-meta">${escapeHtml(info.operatorLabel)} · carro #${escapeHtml(info.vehiclePrefix)}</div>
     </div>
   `;
@@ -142,7 +147,7 @@ export class LiveTransitMap {
     recenterBtn.className = 'busu-map-fab';
     recenterBtn.title = 'Centralizar trajeto';
     recenterBtn.setAttribute('aria-label', 'Centralizar trajeto no mapa');
-    recenterBtn.textContent = '◎';
+    recenterBtn.innerHTML = renderIcon('recenter', 17);
     recenterBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       this.fitCurrentBounds();
@@ -274,7 +279,7 @@ export class LiveTransitMap {
         renderer: this.canvasRenderer,
       })
         .bindPopup(
-          `<div class="busu-popup"><strong>🚶 Caminhada inicial</strong><div class="busu-popup-row">${formatDistanceLabel(option.originWalkMeters)} (~${option.originWalkMin} min) até ${escapeHtml(leg1.boardStop.name)}</div></div>`,
+          `<div class="busu-popup"><div class="busu-popup-title">${renderIcon('walk', 14)}<span>Caminhada inicial</span></div><div class="busu-popup-row">${formatDistanceLabel(option.originWalkMeters)} (~${option.originWalkMin} min) até ${escapeHtml(leg1.boardStop.name)}</div></div>`,
         )
         .addTo(this.routeLayer);
     }
@@ -313,13 +318,13 @@ export class LiveTransitMap {
           ? `Caminhada ${option.transfer.walkMeters} m (${option.transfer.walkMin} min) · `
           : 'Mesma parada · ';
       L.marker(transferMid, {
-        icon: createPinIcon('🔁', 'transfer'),
+        icon: createPinIcon(renderIcon('transfer', 16), 'transfer', true),
         zIndexOffset: 500,
       })
         .bindPopup(
           `
           <div class="busu-popup">
-            <div class="busu-popup-title">🔁 Ponto de baldeação</div>
+            <div class="busu-popup-title">${renderIcon('transfer', 14)}<span>Ponto de baldeação</span></div>
             <div class="busu-popup-row">Troque da linha <strong>${escapeHtml(leg1.lineNumber)}</strong> para <strong>${escapeHtml(leg2.lineNumber)}</strong></div>
             <div class="busu-popup-row">${escapeHtml(option.transfer.fromStop.name)}${option.transfer.fromStop.id !== option.transfer.toStop.id ? ` → ${escapeHtml(option.transfer.toStop.name)}` : ''}</div>
             <div class="busu-popup-meta">${escapeHtml(walkNote)}Espera estimada: ${option.transfer.waitMin} min</div>
@@ -341,7 +346,7 @@ export class LiveTransitMap {
         renderer: this.canvasRenderer,
       })
         .bindPopup(
-          `<div class="busu-popup"><strong>🚶 Caminhada final</strong><div class="busu-popup-row">${formatDistanceLabel(option.destWalkMeters)} (~${option.destWalkMin} min) até ${escapeHtml(destination.label)}</div></div>`,
+          `<div class="busu-popup"><div class="busu-popup-title">${renderIcon('walk', 14)}<span>Caminhada final</span></div><div class="busu-popup-row">${formatDistanceLabel(option.destWalkMeters)} (~${option.destWalkMin} min) até ${escapeHtml(destination.label)}</div></div>`,
         )
         .addTo(this.routeLayer);
     }
@@ -379,9 +384,9 @@ export class LiveTransitMap {
 
     // Update legend
     this.legendEl.innerHTML = `
-      <span class="legend-item"><i class="legend-swatch leg1"></i>${escapeHtml(leg1.lineNumber)}</span>
-      ${leg2 ? `<span class="legend-item"><i class="legend-swatch leg2"></i>${escapeHtml(leg2.lineNumber)}</span>` : ''}
-      ${option.transfer ? `<span class="legend-item">🔁 Baldeação</span>` : ''}
+      <span class="legend-item"><i class="legend-swatch leg1"></i><span class="mono">${escapeHtml(leg1.lineNumber)}</span></span>
+      ${leg2 ? `<span class="legend-item"><i class="legend-swatch leg2"></i><span class="mono">${escapeHtml(leg2.lineNumber)}</span></span>` : ''}
+      ${option.transfer ? `<span class="legend-item">${renderIcon('transfer', 12)}<span>Baldeação</span></span>` : ''}
       <span class="legend-item"><i class="legend-swatch walk"></i>A pé</span>
     `;
 
@@ -522,7 +527,7 @@ export class LiveTransitMap {
         .bindPopup(
           `
           <div class="busu-popup">
-            <div class="busu-popup-title">${stop.isTerminal ? '🏛️ Terminal' : 'Parada'} #${stop.id}</div>
+            <div class="busu-popup-title">${stop.isTerminal ? `${renderIcon('building', 14)}<span>Terminal</span>` : '<span>Parada</span>'} #${stop.id}</div>
             <div class="busu-popup-row">${escapeHtml(stop.name)}</div>
             <div class="busu-popup-meta">+${ps.offsetMin} min · ${formatDistanceLabel(ps.distMeters)} do início</div>
           </div>
@@ -540,8 +545,8 @@ export class LiveTransitMap {
     });
 
     this.legendEl.innerHTML = `
-      <span class="legend-item"><i class="legend-swatch leg1"></i>Linha ${escapeHtml(pattern.lineNumber)} (${escapeHtml(pattern.direction)})</span>
-      <span class="legend-item">🚌 ${vehicles.length} ao vivo</span>
+      <span class="legend-item"><i class="legend-swatch leg1"></i>Linha <span class="mono">${escapeHtml(pattern.lineNumber)}</span> (${escapeHtml(pattern.direction)})</span>
+      <span class="legend-item">${renderIcon('bus', 12)}<span>${vehicles.length} ao vivo</span></span>
     `;
 
     // Prefer focusing on the Plano Piloto stop corridor if available, else the full shape
