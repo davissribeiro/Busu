@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAtIso": "2026-12-30T10:18:49.917Z",
+  "generatedAtIso": "2026-12-30T14:11:16.437Z",
   "source": "https://dados.semob.df.gov.br",
   "region": "plano-piloto",
-  "contentSha256": "811edc9faabdb1fc3096f449f77f9b49a8a313cc1004e58deb4e9ba937748f4d",
-  "rawBytes": 3037271,
-  "gzipBytes": 496982,
+  "contentSha256": "97637e000cac694652e4969f6ead650e3fe6cb7c52b6107f1b415cfa34293426",
+  "rawBytes": 3037180,
+  "gzipBytes": 496969,
   "stats": {
     "totalStops": 365,
     "totalLines": 468,
