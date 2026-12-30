@@ -2,15 +2,22 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { PLANO_PILOTO_BOUNDS } from '../config/semob.ts';
 import { resolveMapPoint, type GeocodedPlace } from '../core/geocoder.ts';
+import {
+  computeStopDotStyle,
+  getMapTileConfig,
+  type StopMarkerRole,
+} from '../core/map-geometry.ts';
 import type { TransitGraphIndex } from '../core/router.ts';
 import { formatDistanceLabel } from '../core/schedule-utils.ts';
+import type { MapStylePreference } from '../types/user.ts';
 import { escapeHtml } from './dom.ts';
 import { renderIcon } from './icons.ts';
-import { DF_MAX_BOUNDS, OSM_TILE_URL, PLANO_PILOTO_CENTER } from './live-map.ts';
+import { DF_MAX_BOUNDS, FAVORITE_STOP_COLOR, PLANO_PILOTO_CENTER } from './live-map.ts';
 
 /**
- * Interactive Leaflet Canvas + OpenStreetMap point picker modal for selecting origin/destination
- * coordinates by tap. Displays all Plano Piloto stops on Canvas and remains fully usable offline.
+ * Interactive Leaflet Canvas point picker modal for selecting origin/destination
+ * coordinates by tap. Supports Carto Voyager / OSM styles, zoom-adaptive stops,
+ * favorite stop highlights, and remains fully usable offline.
  */
 
 const QUICK_PINS = [
@@ -35,6 +42,8 @@ export function openMapPointPicker(options: {
   graph: TransitGraphIndex;
   maxWalkMeters: number;
   initialPoint?: { lat: number; lon: number } | null;
+  mapStyle?: MapStylePreference;
+  favoriteStopIds?: ReadonlySet<number>;
   onSelect: (place: GeocodedPlace) => void;
 }): void {
   const existing = document.getElementById('busu-map-picker-modal');
@@ -111,13 +120,19 @@ export function openMapPointPicker(options: {
   let tilesLoaded = 0;
   let tilesFailed = 0;
 
-  const tiles = L.tileLayer(OSM_TILE_URL, {
-    maxZoom: 19,
-    attribution: '© OpenStreetMap',
+  const tileCfg = getMapTileConfig(options.mapStyle ?? 'minimal');
+  const tileOpts: L.TileLayerOptions = {
+    maxZoom: tileCfg.maxZoom,
+    attribution: tileCfg.attribution,
     updateWhenIdle: true,
     keepBuffer: 2,
     crossOrigin: true,
-  });
+  };
+  if (tileCfg.subdomains) {
+    tileOpts.subdomains = tileCfg.subdomains;
+  }
+
+  const tiles = L.tileLayer(tileCfg.url, tileOpts);
 
   tiles.on('tileload', () => {
     tilesLoaded += 1;
@@ -131,15 +146,36 @@ export function openMapPointPicker(options: {
   });
   tiles.addTo(map);
 
-  // Render all Plano Piloto stops lightly on Canvas so users can tap stops directly
+  // Render all Plano Piloto stops lightly on Canvas with zoom-adaptive radii & favorite highlight
   const stopsLayer = L.layerGroup().addTo(map);
+  const favoriteStopIds = options.favoriteStopIds ?? new Set<number>();
+  const stopDots: Array<{ marker: L.CircleMarker; halo?: L.CircleMarker; role: StopMarkerRole }> = [];
+  const priorityMarkers: L.CircleMarker[] = [];
+
   for (const stop of options.graph.bundle.stops) {
-    L.circleMarker([stop.lat, stop.lon], {
-      radius: stop.isTerminal ? 5.5 : 3.2,
-      color: stop.isTerminal ? '#1d4ed8' : '#ffffff',
-      weight: stop.isTerminal ? 2 : 1,
-      fillColor: stop.isTerminal ? '#ffffff' : '#1d4ed8',
-      fillOpacity: stop.isTerminal ? 1 : 0.72,
+    const isFav = favoriteStopIds.has(stop.id);
+    const role: StopMarkerRole = isFav ? 'favorite' : stop.isTerminal ? 'terminal' : 'intermediate';
+    const spec = computeStopDotStyle(map.getZoom(), role);
+
+    let halo: L.CircleMarker | undefined;
+    if (isFav) {
+      halo = L.circleMarker([stop.lat, stop.lon], {
+        radius: spec.haloRadius,
+        color: FAVORITE_STOP_COLOR,
+        weight: 1.2,
+        fillColor: FAVORITE_STOP_COLOR,
+        fillOpacity: 0.22,
+        interactive: false,
+        renderer: canvasRenderer,
+      }).addTo(stopsLayer);
+    }
+
+    const marker = L.circleMarker([stop.lat, stop.lon], {
+      radius: spec.radius,
+      color: isFav ? '#ffffff' : stop.isTerminal ? '#1d4ed8' : '#ffffff',
+      weight: spec.weight,
+      fillColor: isFav ? FAVORITE_STOP_COLOR : stop.isTerminal ? '#ffffff' : '#1d4ed8',
+      fillOpacity: isFav || stop.isTerminal ? 1 : 0.72,
       renderer: canvasRenderer,
     })
       .on('click', (ev) => {
@@ -147,7 +183,28 @@ export function openMapPointPicker(options: {
         void updateMarkerAndResolve(stop.lat, stop.lon, stop.name);
       })
       .addTo(stopsLayer);
+
+    stopDots.push({ marker, halo, role });
+    if (isFav || stop.isTerminal) {
+      priorityMarkers.push(marker);
+    }
   }
+
+  for (const m of priorityMarkers) {
+    m.bringToFront();
+  }
+
+  map.on('zoomend', () => {
+    const zoom = map.getZoom();
+    for (const item of stopDots) {
+      const spec = computeStopDotStyle(zoom, item.role);
+      item.marker.setRadius(spec.radius);
+      item.marker.setStyle({ weight: spec.weight });
+      if (item.halo) {
+        item.halo.setRadius(spec.haloRadius);
+      }
+    }
+  });
 
   // Selection feedback layers (pin + walk radius + nearest stop dashed line)
   const walkRadiusCircle = L.circle([initialLat, initialLon], {

@@ -183,8 +183,8 @@
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
-## [ ] Etapa 12: Mapa interativo refinado (Carto Voyager minimalista, bolinhas por zoom, trava de arrasto e paradas favoritas)
-- Situação: Não iniciada
+## [x] Etapa 12: Mapa interativo refinado (Carto Voyager minimalista, bolinhas por zoom, trava de arrasto e paradas favoritas)
+- Situação: Concluída
 - Depende de: etapa 11
 - Objetivo: Aprimorar src/ui/live-map.ts, src/ui/map-picker.ts, src/types/user.ts e src/core/user-store.ts: (1) adotar Carto Voyager como estilo padrão minimalista (menos nomes e ruído visual mantendo cores suaves para vegetação, ruas e prédios) e adicionar alternância nas Configurações entre Minimalista (Voyager) e Detalhado (OpenStreetMap), persistida com compatibilidade de backup JSON; (2) reduzir o tamanho das bolinhas de paradas e ajustá-las dinamicamente ao nível de zoom para nunca cobrir o traçado no zoom out; (3) iniciar o mapa com arrasto travado até o usuário tocar no mapa (preservando rolagem da página e mantendo gesto de pinça), com retorno ao estado travado ao sair ou tocar no botão; (4) destacar discretamente no mapa as paradas marcadas como favoritas.
 - Entrega verificável: Mapa com alternância Voyager/OSM persistida no backup, marcadores de paradas proporcionais ao zoom, rolagem da página fluida sem sequestro de arrasto, paradas favoritas destacadas no mapa e testes do store/mapa passando.

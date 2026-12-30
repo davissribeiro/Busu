@@ -2,19 +2,32 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   computeBounds,
+  computeStopDotStyle,
   formatBusTelemetrySummary,
+  getMapTileConfig,
+  MINIMAL_TILE_URL,
+  OSM_TILE_URL,
   patternShapeToLatLngs,
   resolveBusHeadingDeg,
   slicePatternShape,
   type LatLngTuple,
+  type StopMarkerRole,
 } from '../core/map-geometry.ts';
 import { snapLiveBusesToGraph, type SnappedLiveBus } from '../core/realtime-router.ts';
-import { formatMinutesAsTime, type RouteOption, type RoutePoint, type TransitGraphIndex } from '../core/router.ts';
+import {
+  formatMinutesAsTime,
+  type RouteOption,
+  type RoutePoint,
+  type TransitGraphIndex,
+} from '../core/router.ts';
 import { formatDistanceLabel } from '../core/schedule-utils.ts';
 import type { NormalizedLiveBus } from '../types/semob.ts';
-import type { TransitPattern } from '../types/transit.ts';
+import type { TransitPattern, TransitStop } from '../types/transit.ts';
+import type { MapStylePreference } from '../types/user.ts';
 import { escapeHtml } from './dom.ts';
 import { renderIcon } from './icons.ts';
+
+export { getMapTileConfig, MINIMAL_TILE_URL, OSM_TILE_URL };
 
 export const PLANO_PILOTO_CENTER: LatLngTuple = [-15.79385, -47.8825];
 export const DF_MAX_BOUNDS: [LatLngTuple, LatLngTuple] = [
@@ -22,12 +35,17 @@ export const DF_MAX_BOUNDS: [LatLngTuple, LatLngTuple] = [
   [-15.62, -47.68],
 ];
 
-export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-
 const LEG1_COLOR = '#1d4ed8';
 const LEG2_COLOR = '#7c3aed';
 const WALK_COLOR = '#64748b';
 const HALO_COLOR = '#ffffff';
+export const FAVORITE_STOP_COLOR = '#f59e0b';
+
+interface TrackedStopDot {
+  marker: L.CircleMarker;
+  halo?: L.CircleMarker;
+  role: StopMarkerRole;
+}
 
 function createPinIcon(
   content: string,
@@ -90,6 +108,12 @@ function buildBusPopupHtml(
   `;
 }
 
+export interface LiveTransitMapOptions {
+  mapStyle?: MapStylePreference;
+  /** Starts with 1-finger drag locked until tapped so page scrolling is never hijacked. Default: true. */
+  dragLockEnabled?: boolean;
+}
+
 export interface LiveMapRouteParams {
   graph: TransitGraphIndex;
   option: RouteOption;
@@ -97,6 +121,7 @@ export interface LiveMapRouteParams {
   destination: RoutePoint;
   snappedBuses: readonly SnappedLiveBus[];
   rawVehicles?: readonly NormalizedLiveBus[];
+  favoriteStopIds?: ReadonlySet<number>;
   fitView?: boolean;
 }
 
@@ -104,31 +129,51 @@ export interface LiveMapLineParams {
   graph: TransitGraphIndex;
   pattern: TransitPattern;
   vehicles: readonly NormalizedLiveBus[];
+  favoriteStopIds?: ReadonlySet<number>;
   fitView?: boolean;
 }
 
 /**
  * Lightweight Leaflet Canvas map optimized for Android WebView and mobile browsers.
- * Supports direct & 1-transfer routes, full line itineraries, relevant stops, and smooth in-place live bus updates.
+ * Supports Carto Voyager / OSM switching, zoom-adaptive stop markers, drag-lock until tap
+ * (preserving page scroll while keeping pinch zoom), favorite stop highlights, and smooth live bus updates.
  */
 export class LiveTransitMap {
   private readonly hostEl: HTMLElement;
   private readonly canvasEl: HTMLDivElement;
   private readonly offlineNoticeEl: HTMLDivElement;
+  private readonly dragLockBtn: HTMLButtonElement | null;
   private readonly legendEl: HTMLDivElement;
   private readonly map: L.Map;
   private readonly canvasRenderer: L.Canvas;
   private readonly routeLayer: L.LayerGroup;
   private readonly busLayer: L.LayerGroup;
   private readonly busMarkers = new Map<string, L.Marker>();
+  private readonly dragLockEnabled: boolean;
+  private tileLayer: L.TileLayer | null = null;
+  private currentMapStyle: MapStylePreference;
+  private dragLocked: boolean;
+  private trackedStopDots: TrackedStopDot[] = [];
   private resizeObserver: ResizeObserver | null = null;
   private lastBounds: [LatLngTuple, LatLngTuple] | null = null;
   private tileErrorCount = 0;
   private tileLoadCount = 0;
   private destroyed = false;
 
-  constructor(hostEl: HTMLElement) {
+  private readonly handleOutsidePointerDown = (ev: PointerEvent) => {
+    if (this.destroyed || !this.dragLockEnabled || this.dragLocked) return;
+    const target = ev.target as Node | null;
+    if (target && !this.hostEl.contains(target)) {
+      this.setDragLocked(true);
+    }
+  };
+
+  constructor(hostEl: HTMLElement, options: LiveTransitMapOptions = {}) {
     this.hostEl = hostEl;
+    this.currentMapStyle = options.mapStyle ?? 'minimal';
+    this.dragLockEnabled = options.dragLockEnabled ?? true;
+    this.dragLocked = this.dragLockEnabled;
+
     this.hostEl.classList.add('busu-map-host');
     this.hostEl.innerHTML = '';
 
@@ -154,6 +199,20 @@ export class LiveTransitMap {
     });
     this.hostEl.appendChild(recenterBtn);
 
+    if (this.dragLockEnabled) {
+      const lockBtn = document.createElement('button');
+      lockBtn.type = 'button';
+      lockBtn.className = 'busu-map-lock-pill';
+      lockBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.setDragLocked(!this.dragLocked);
+      });
+      this.hostEl.appendChild(lockBtn);
+      this.dragLockBtn = lockBtn;
+    } else {
+      this.dragLockBtn = null;
+    }
+
     this.legendEl = document.createElement('div');
     this.legendEl.className = 'busu-map-legend';
     this.hostEl.appendChild(this.legendEl);
@@ -171,17 +230,66 @@ export class LiveTransitMap {
       renderer: this.canvasRenderer,
       zoomControl: true,
       attributionControl: true,
+      dragging: !this.dragLocked,
+      touchZoom: true,
+      scrollWheelZoom: !this.dragLocked,
+      doubleClickZoom: true,
     });
 
     this.map.attributionControl.setPrefix(false);
+    this.mountTileLayer(this.currentMapStyle);
 
-    const tiles = L.tileLayer(OSM_TILE_URL, {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap',
+    this.routeLayer = L.layerGroup().addTo(this.map);
+    this.busLayer = L.layerGroup().addTo(this.map);
+
+    this.map.on('zoomend', () => {
+      this.refreshStopDotRadii();
+    });
+
+    if (this.dragLockEnabled) {
+      this.applyDragLockState();
+      this.map.on('click', () => {
+        if (this.dragLocked) {
+          this.setDragLocked(false);
+        }
+      });
+      if (typeof document !== 'undefined') {
+        document.addEventListener('pointerdown', this.handleOutsidePointerDown, true);
+      }
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (!this.destroyed) {
+          this.map.invalidateSize({ animate: false });
+        }
+      });
+      this.resizeObserver.observe(this.hostEl);
+    }
+  }
+
+  private mountTileLayer(style: MapStylePreference): void {
+    if (this.tileLayer) {
+      this.map.removeLayer(this.tileLayer);
+      this.tileLayer = null;
+    }
+    this.tileLoadCount = 0;
+    this.tileErrorCount = 0;
+    this.offlineNoticeEl.hidden = true;
+
+    const cfg = getMapTileConfig(style);
+    const layerOpts: L.TileLayerOptions = {
+      maxZoom: cfg.maxZoom,
+      attribution: cfg.attribution,
       updateWhenIdle: true,
       keepBuffer: 2,
       crossOrigin: true,
-    });
+    };
+    if (cfg.subdomains) {
+      layerOpts.subdomains = cfg.subdomains;
+    }
+
+    const tiles = L.tileLayer(cfg.url, layerOpts);
 
     tiles.on('tileload', () => {
       this.tileLoadCount += 1;
@@ -198,18 +306,105 @@ export class LiveTransitMap {
     });
 
     tiles.addTo(this.map);
+    this.tileLayer = tiles;
+  }
 
-    this.routeLayer = L.layerGroup().addTo(this.map);
-    this.busLayer = L.layerGroup().addTo(this.map);
+  public setMapStyle(style: MapStylePreference): void {
+    if (this.destroyed || style === this.currentMapStyle) return;
+    this.currentMapStyle = style;
+    this.mountTileLayer(style);
+  }
 
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => {
-        if (!this.destroyed) {
-          this.map.invalidateSize({ animate: false });
-        }
-      });
-      this.resizeObserver.observe(this.hostEl);
+  public isDragLocked(): boolean {
+    return this.dragLocked;
+  }
+
+  public setDragLocked(locked: boolean): void {
+    if (this.destroyed || !this.dragLockEnabled) return;
+    this.dragLocked = locked;
+    this.applyDragLockState();
+  }
+
+  private applyDragLockState(): void {
+    if (this.dragLocked) {
+      this.map.dragging.disable();
+      this.map.scrollWheelZoom.disable();
+      this.map.touchZoom.enable();
+      this.hostEl.classList.add('map-drag-locked');
+      this.hostEl.classList.remove('map-drag-unlocked');
+    } else {
+      this.map.dragging.enable();
+      this.map.scrollWheelZoom.enable();
+      this.map.touchZoom.enable();
+      this.hostEl.classList.remove('map-drag-locked');
+      this.hostEl.classList.add('map-drag-unlocked');
     }
+
+    if (this.dragLockBtn) {
+      this.dragLockBtn.classList.toggle('is-unlocked', !this.dragLocked);
+      this.dragLockBtn.setAttribute('aria-pressed', String(!this.dragLocked));
+      if (this.dragLocked) {
+        this.dragLockBtn.innerHTML = `${renderIcon('lock', 13)}<span>Toque para mover</span>`;
+        this.dragLockBtn.title = 'Toque no mapa para liberar arrasto (pinça já funciona)';
+        this.dragLockBtn.setAttribute('aria-label', 'Destravar arrasto do mapa');
+      } else {
+        this.dragLockBtn.innerHTML = `${renderIcon('unlock', 13)}<span>Travar mapa</span>`;
+        this.dragLockBtn.title = 'Travar arrasto do mapa para rolar a página';
+        this.dragLockBtn.setAttribute('aria-label', 'Travar arrasto do mapa');
+      }
+    }
+  }
+
+  private refreshStopDotRadii(): void {
+    if (this.destroyed || this.trackedStopDots.length === 0) return;
+    const zoom = this.map.getZoom();
+    for (const item of this.trackedStopDots) {
+      const spec = computeStopDotStyle(zoom, item.role);
+      item.marker.setRadius(spec.radius);
+      item.marker.setStyle({ weight: spec.weight });
+      if (item.halo) {
+        item.halo.setRadius(spec.haloRadius);
+      }
+    }
+  }
+
+  private addStopMarker(params: {
+    stop: TransitStop;
+    color: string;
+    role: StopMarkerRole;
+    popupHtml: string;
+  }): L.CircleMarker {
+    const { stop, color, role, popupHtml } = params;
+    const spec = computeStopDotStyle(this.map.getZoom(), role);
+    const isFav = role === 'favorite';
+    const isRinged = role === 'endpoint' || role === 'terminal';
+
+    let halo: L.CircleMarker | undefined;
+    if (isFav) {
+      halo = L.circleMarker([stop.lat, stop.lon], {
+        radius: spec.haloRadius,
+        color: FAVORITE_STOP_COLOR,
+        weight: 1.2,
+        fillColor: FAVORITE_STOP_COLOR,
+        fillOpacity: 0.22,
+        interactive: false,
+        renderer: this.canvasRenderer,
+      }).addTo(this.routeLayer);
+    }
+
+    const marker = L.circleMarker([stop.lat, stop.lon], {
+      radius: spec.radius,
+      color: isFav ? '#ffffff' : isRinged ? color : '#ffffff',
+      weight: spec.weight,
+      fillColor: isFav ? FAVORITE_STOP_COLOR : isRinged ? '#ffffff' : color,
+      fillOpacity: 1,
+      renderer: this.canvasRenderer,
+    })
+      .bindPopup(popupHtml)
+      .addTo(this.routeLayer);
+
+    this.trackedStopDots.push({ marker, halo, role });
+    return marker;
   }
 
   public getHostElement(): HTMLElement {
@@ -233,6 +428,7 @@ export class LiveTransitMap {
       maxZoom: 16,
       animate,
     });
+    this.refreshStopDotRadii();
   }
 
   private fitBoundsAfterLayout(maxZoom: number, padding: number): void {
@@ -246,6 +442,7 @@ export class LiveTransitMap {
         maxZoom,
         animate: false,
       });
+      this.refreshStopDotRadii();
     };
     apply();
     requestAnimationFrame(apply);
@@ -259,10 +456,13 @@ export class LiveTransitMap {
   public renderRoute(params: LiveMapRouteParams): void {
     if (this.destroyed) return;
     this.routeLayer.clearLayers();
+    this.trackedStopDots = [];
 
     const { graph, option, origin, destination } = params;
+    const favoriteStopIds = params.favoriteStopIds ?? new Set<number>();
     const allCoords: LatLngTuple[] = [];
     const [leg1, leg2] = option.legs;
+    let hasVisibleFavoriteStop = false;
 
     const originLatLng: LatLngTuple = [origin.lat, origin.lon];
     const destLatLng: LatLngTuple = [destination.lat, destination.lon];
@@ -286,8 +486,9 @@ export class LiveTransitMap {
 
     // 2. Leg 1 polyline + intermediate stops
     const leg1Pattern = graph.patternById.get(leg1.patternId);
-    const leg1Coords = this.drawLeg(graph, leg1Pattern, leg1, LEG1_COLOR, 'Trecho 1');
-    allCoords.push(...leg1Coords);
+    const leg1Res = this.drawLeg(graph, leg1Pattern, leg1, LEG1_COLOR, 'Trecho 1', favoriteStopIds);
+    allCoords.push(...leg1Res.coords);
+    hasVisibleFavoriteStop = hasVisibleFavoriteStop || leg1Res.hasFavorite;
 
     // 3. Optional transfer highlight + Leg 2
     if (option.transfer && leg2) {
@@ -305,8 +506,9 @@ export class LiveTransitMap {
       }
 
       const leg2Pattern = graph.patternById.get(leg2.patternId);
-      const leg2Coords = this.drawLeg(graph, leg2Pattern, leg2, LEG2_COLOR, 'Trecho 2');
-      allCoords.push(...leg2Coords);
+      const leg2Res = this.drawLeg(graph, leg2Pattern, leg2, LEG2_COLOR, 'Trecho 2', favoriteStopIds);
+      allCoords.push(...leg2Res.coords);
+      hasVisibleFavoriteStop = hasVisibleFavoriteStop || leg2Res.hasFavorite;
 
       // Highlighted transfer point marker
       const transferMid: LatLngTuple = [
@@ -387,12 +589,15 @@ export class LiveTransitMap {
       <span class="legend-item"><i class="legend-swatch leg1"></i><span class="mono">${escapeHtml(leg1.lineNumber)}</span></span>
       ${leg2 ? `<span class="legend-item"><i class="legend-swatch leg2"></i><span class="mono">${escapeHtml(leg2.lineNumber)}</span></span>` : ''}
       ${option.transfer ? `<span class="legend-item">${renderIcon('transfer', 12)}<span>Baldeação</span></span>` : ''}
+      ${hasVisibleFavoriteStop ? `<span class="legend-item"><i class="legend-dot fav"></i><span>Favorita</span></span>` : ''}
       <span class="legend-item"><i class="legend-swatch walk"></i>A pé</span>
     `;
 
     this.lastBounds = computeBounds(allCoords);
     if (params.fitView !== false && this.lastBounds) {
       this.fitBoundsAfterLayout(16, 34);
+    } else {
+      this.refreshStopDotRadii();
     }
   }
 
@@ -402,7 +607,8 @@ export class LiveTransitMap {
     leg: RouteOption['legs'][number],
     color: string,
     label: string,
-  ): LatLngTuple[] {
+    favoriteStopIds: ReadonlySet<number>,
+  ): { coords: LatLngTuple[]; hasFavorite: boolean } {
     let coords: LatLngTuple[] = [];
     if (pattern) {
       const startStop = pattern.stops[leg.boardStopIndex];
@@ -421,8 +627,8 @@ export class LiveTransitMap {
     // Contrast halo underneath the route line
     L.polyline(coords, {
       color: HALO_COLOR,
-      weight: 8,
-      opacity: 0.78,
+      weight: 7.5,
+      opacity: 0.8,
       lineCap: 'round',
       lineJoin: 'round',
       renderer: this.canvasRenderer,
@@ -430,7 +636,7 @@ export class LiveTransitMap {
 
     L.polyline(coords, {
       color,
-      weight: 5,
+      weight: 4.5,
       opacity: 0.96,
       lineCap: 'round',
       lineJoin: 'round',
@@ -447,7 +653,10 @@ export class LiveTransitMap {
       )
       .addTo(this.routeLayer);
 
-    // Draw intermediate stops on Canvas (fast, no DOM overhead)
+    let hasFavorite = false;
+    const priorityMarkers: L.CircleMarker[] = [];
+
+    // Draw intermediate stops on Canvas with zoom-adaptive radii
     if (pattern) {
       const lo = Math.min(leg.boardStopIndex, leg.alightStopIndex);
       const hi = Math.max(leg.boardStopIndex, leg.alightStopIndex);
@@ -456,42 +665,56 @@ export class LiveTransitMap {
         if (!ps) continue;
         const stop = graph.stopById.get(ps.stopId);
         if (!stop) continue;
+
         const isEndpoint = idx === leg.boardStopIndex || idx === leg.alightStopIndex;
-        L.circleMarker([stop.lat, stop.lon], {
-          radius: isEndpoint ? 6.5 : 4,
-          color: isEndpoint ? color : '#ffffff',
-          weight: isEndpoint ? 3 : 1.5,
-          fillColor: isEndpoint ? '#ffffff' : color,
-          fillOpacity: 1,
-          renderer: this.canvasRenderer,
-        })
-          .bindPopup(
-            `
+        const isFav = favoriteStopIds.has(stop.id);
+        if (isFav) hasFavorite = true;
+
+        const role: StopMarkerRole = isFav ? 'favorite' : isEndpoint ? 'endpoint' : 'intermediate';
+        const favBadge = isFav
+          ? `<div class="busu-popup-fav">${renderIcon('starFilled', 12)}<span>Parada favorita</span></div>`
+          : '';
+
+        const marker = this.addStopMarker({
+          stop,
+          color,
+          role,
+          popupHtml: `
             <div class="busu-popup">
               <div class="busu-popup-title">${isEndpoint ? (idx === leg.boardStopIndex ? 'Embarque' : 'Desembarque') : 'Parada'} · #${stop.id}</div>
+              ${favBadge}
               <div class="busu-popup-row">${escapeHtml(stop.name)}</div>
               <div class="busu-popup-meta">Linha ${escapeHtml(leg.lineNumber)} · ${isEndpoint ? (idx === leg.boardStopIndex ? `Previsto ${formatMinutesAsTime(leg.boardMin)}` : `Chegada ${formatMinutesAsTime(leg.alightMin)}`) : `+${ps.offsetMin} min do terminal`}</div>
             </div>
-            `,
-          )
-          .addTo(this.routeLayer);
+          `,
+        });
+
+        if (isFav || isEndpoint) {
+          priorityMarkers.push(marker);
+        }
       }
     }
 
-    return coords;
+    for (const m of priorityMarkers) {
+      m.bringToFront();
+    }
+
+    return { coords, hasFavorite };
   }
 
   public renderLine(params: LiveMapLineParams): void {
     if (this.destroyed) return;
     this.routeLayer.clearLayers();
+    this.trackedStopDots = [];
 
     const { graph, pattern, vehicles } = params;
+    const favoriteStopIds = params.favoriteStopIds ?? new Set<number>();
     const coords = patternShapeToLatLngs(pattern);
 
     if (coords.length >= 2) {
       L.polyline(coords, {
         color: HALO_COLOR,
-        weight: 7.5,
+        weight: 7,
         opacity: 0.78,
         lineCap: 'round',
         lineJoin: 'round',
@@ -500,7 +723,7 @@ export class LiveTransitMap {
 
       L.polyline(coords, {
         color: LEG1_COLOR,
-        weight: 4.5,
+        weight: 4.2,
         opacity: 0.94,
         lineCap: 'round',
         lineJoin: 'round',
@@ -509,6 +732,9 @@ export class LiveTransitMap {
     }
 
     const stopCoords: LatLngTuple[] = [];
+    const priorityMarkers: L.CircleMarker[] = [];
+    let hasVisibleFavoriteStop = false;
+
     for (let i = 0; i < pattern.stops.length; i += 1) {
       const ps = pattern.stops[i]!;
       const stop = graph.stopById.get(ps.stopId);
@@ -516,24 +742,35 @@ export class LiveTransitMap {
       stopCoords.push([stop.lat, stop.lon]);
 
       const isTerminalOrEdge = Boolean(stop.isTerminal) || i === 0 || i === pattern.stops.length - 1;
-      L.circleMarker([stop.lat, stop.lon], {
-        radius: isTerminalOrEdge ? 6 : 3.8,
-        color: isTerminalOrEdge ? LEG1_COLOR : '#ffffff',
-        weight: isTerminalOrEdge ? 2.5 : 1.3,
-        fillColor: isTerminalOrEdge ? '#ffffff' : LEG1_COLOR,
-        fillOpacity: 1,
-        renderer: this.canvasRenderer,
-      })
-        .bindPopup(
-          `
+      const isFav = favoriteStopIds.has(stop.id);
+      if (isFav) hasVisibleFavoriteStop = true;
+
+      const role: StopMarkerRole = isFav ? 'favorite' : isTerminalOrEdge ? 'terminal' : 'intermediate';
+      const favBadge = isFav
+        ? `<div class="busu-popup-fav">${renderIcon('starFilled', 12)}<span>Parada favorita</span></div>`
+        : '';
+
+      const marker = this.addStopMarker({
+        stop,
+        color: LEG1_COLOR,
+        role,
+        popupHtml: `
           <div class="busu-popup">
             <div class="busu-popup-title">${stop.isTerminal ? `${renderIcon('building', 14)}<span>Terminal</span>` : '<span>Parada</span>'} #${stop.id}</div>
+            ${favBadge}
             <div class="busu-popup-row">${escapeHtml(stop.name)}</div>
             <div class="busu-popup-meta">+${ps.offsetMin} min · ${formatDistanceLabel(ps.distMeters)} do início</div>
           </div>
-          `,
-        )
-        .addTo(this.routeLayer);
+        `,
+      });
+
+      if (isFav || isTerminalOrEdge) {
+        priorityMarkers.push(marker);
+      }
+    }
+
+    for (const m of priorityMarkers) {
+      m.bringToFront();
     }
 
     const snapped = snapLiveBusesToGraph(graph, vehicles);
@@ -546,6 +783,7 @@ export class LiveTransitMap {
 
     this.legendEl.innerHTML = `
       <span class="legend-item"><i class="legend-swatch leg1"></i>Linha <span class="mono">${escapeHtml(pattern.lineNumber)}</span> (${escapeHtml(pattern.direction)})</span>
+      ${hasVisibleFavoriteStop ? `<span class="legend-item"><i class="legend-dot fav"></i><span>Favorita</span></span>` : ''}
       <span class="legend-item">${renderIcon('bus', 12)}<span>${vehicles.length} ao vivo</span></span>
     `;
 
@@ -554,6 +792,8 @@ export class LiveTransitMap {
     this.lastBounds = computeBounds(boundsSource);
     if (params.fitView !== false && this.lastBounds) {
       this.fitBoundsAfterLayout(15, 30);
+    } else {
+      this.refreshStopDotRadii();
     }
   }
 
@@ -622,8 +862,12 @@ export class LiveTransitMap {
   public destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('pointerdown', this.handleOutsidePointerDown, true);
+    }
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.trackedStopDots = [];
     this.busMarkers.clear();
     this.map.remove();
   }

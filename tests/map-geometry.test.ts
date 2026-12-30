@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   computeBounds,
   computeSegmentBearingDeg,
+  computeStopDotStyle,
   estimateHeadingAlongPattern,
   formatBusTelemetrySummary,
+  getMapTileConfig,
+  MINIMAL_TILE_URL,
+  OSM_TILE_URL,
   patternShapeToLatLngs,
   resolveBusHeadingDeg,
   slicePatternShape,
@@ -134,5 +138,39 @@ describe('map-geometry', () => {
     expect(b![1][0] - b![0][0]).toBeGreaterThanOrEqual(0.0029);
     expect(b![1][1] - b![0][1]).toBeGreaterThanOrEqual(0.0029);
     expect(computeBounds([])).toBeNull();
+  });
+
+  it('returns keyless minimalist tile style by default and OpenStreetMap as detailed style', () => {
+    const minimal = getMapTileConfig('minimal');
+    expect(minimal.url).toBe(MINIMAL_TILE_URL);
+    expect(minimal.url).toContain('World_Topo_Map');
+    expect(minimal.attribution).toContain('Esri');
+
+    const detailed = getMapTileConfig('detailed');
+    expect(detailed.url).toBe(OSM_TILE_URL);
+    expect(detailed.attribution).toContain('OpenStreetMap');
+  });
+
+  it('scales stop circle radii smoothly by zoom so zoomed-out dots never cover the polyline', () => {
+    const z11 = computeStopDotStyle(11, 'intermediate');
+    const z12 = computeStopDotStyle(12, 'intermediate');
+    const z13 = computeStopDotStyle(13, 'intermediate');
+    const z14 = computeStopDotStyle(14, 'intermediate');
+    const z15 = computeStopDotStyle(15, 'intermediate');
+    const z16 = computeStopDotStyle(16, 'intermediate');
+
+    expect(z11.radius).toBeLessThan(z12.radius);
+    expect(z12.radius).toBeLessThan(z13.radius);
+    expect(z13.radius).toBeLessThan(z14.radius);
+    expect(z14.radius).toBeLessThan(z15.radius);
+    expect(z15.radius).toBeLessThan(z16.radius);
+    // Compact on zoom-out (never larger than half the polyline stroke)
+    expect(z12.radius).toBeLessThanOrEqual(2);
+    expect(z13.radius).toBeLessThanOrEqual(2.2);
+
+    // Favorite stops remain subtly larger than regular stops and carry an outer halo
+    const fav14 = computeStopDotStyle(14, 'favorite');
+    expect(fav14.radius).toBeGreaterThan(z14.radius);
+    expect(fav14.haloRadius).toBeGreaterThan(fav14.radius);
   });
 });

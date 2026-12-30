@@ -297,3 +297,85 @@ export function computeBounds(
     [maxLat, maxLon],
   ];
 }
+
+export type MapStyleMode = 'minimal' | 'detailed';
+
+export interface MapTileConfig {
+  style: MapStyleMode;
+  url: string;
+  attribution: string;
+  subdomains?: string;
+  maxZoom: number;
+}
+
+export const MINIMAL_TILE_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
+export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/**
+ * Returns tile layer configuration for the selected base map style:
+ * - 'minimal' (default): Esri World Topo (keyless, minimal labels, soft greenery/streets/buildings)
+ * - 'detailed': standard OpenStreetMap
+ */
+export function getMapTileConfig(style: MapStyleMode = 'minimal'): MapTileConfig {
+  if (style === 'detailed') {
+    return {
+      style: 'detailed',
+      url: OSM_TILE_URL,
+      attribution: '© OpenStreetMap',
+      maxZoom: 19,
+    };
+  }
+  return {
+    style: 'minimal',
+    url: MINIMAL_TILE_URL,
+    attribution: '© Esri · © OpenStreetMap',
+    maxZoom: 19,
+  };
+}
+
+export type StopMarkerRole = 'intermediate' | 'endpoint' | 'terminal' | 'favorite';
+
+export interface StopDotVisualSpec {
+  radius: number;
+  weight: number;
+  haloRadius: number;
+}
+
+/**
+ * Computes zoom-proportional stop circle radii so stops never cover the route polyline
+ * when zoomed out (zoom 11–13) while remaining clear and tappable when zoomed in (15+).
+ */
+export function computeStopDotStyle(zoom: number, role: StopMarkerRole): StopDotVisualSpec {
+  const z = Math.round(Number.isFinite(zoom) ? zoom : 13);
+
+  let radius: number;
+  let weight: number;
+
+  if (z <= 11) {
+    radius = role === 'intermediate' ? 1.4 : role === 'terminal' ? 2.8 : role === 'endpoint' ? 3.2 : 3.4;
+    weight = role === 'intermediate' ? 0.7 : 1.5;
+  } else if (z === 12) {
+    radius = role === 'intermediate' ? 1.7 : role === 'terminal' ? 3.2 : role === 'endpoint' ? 3.6 : 3.9;
+    weight = role === 'intermediate' ? 0.8 : 1.7;
+  } else if (z === 13) {
+    radius = role === 'intermediate' ? 2.1 : role === 'terminal' ? 3.7 : role === 'endpoint' ? 4.2 : 4.4;
+    weight = role === 'intermediate' ? 1.0 : 1.9;
+  } else if (z === 14) {
+    radius = role === 'intermediate' ? 2.6 : role === 'terminal' ? 4.2 : role === 'endpoint' ? 4.7 : 5.0;
+    weight = role === 'intermediate' ? 1.1 : 2.1;
+  } else if (z === 15) {
+    radius = role === 'intermediate' ? 3.2 : role === 'terminal' ? 4.8 : role === 'endpoint' ? 5.3 : 5.6;
+    weight = role === 'intermediate' ? 1.3 : 2.3;
+  } else {
+    radius = role === 'intermediate' ? 3.8 : role === 'terminal' ? 5.4 : role === 'endpoint' ? 5.9 : 6.2;
+    weight = role === 'intermediate' ? 1.4 : 2.4;
+  }
+
+  return {
+    radius,
+    weight,
+    haloRadius: Math.round((radius + 3.2) * 10) / 10,
+  };
+}
+

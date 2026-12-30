@@ -1,6 +1,7 @@
 import { APP_IDENTITY } from '../config/semob.ts';
 import type {
   FrequentTrip,
+  MapStylePreference,
   SavedPlace,
   ThemePreference,
   UserBackupEnvelope,
@@ -15,6 +16,7 @@ export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
   minTransferGainMin: 5,
   maxWalkMeters: 600,
   theme: 'system',
+  mapStyle: 'minimal',
 };
 
 export const USER_PREFERENCE_LIMITS = {
@@ -97,6 +99,12 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
 function normalizeTheme(value: unknown): ThemePreference {
   if (value === 'light' || value === 'dark' || value === 'system') return value;
   return DEFAULT_USER_PREFERENCES.theme;
+}
+
+function normalizeMapStyle(value: unknown): MapStylePreference {
+  if (value === 'minimal' || value === 'voyager') return 'minimal';
+  if (value === 'detailed' || value === 'osm') return 'detailed';
+  return DEFAULT_USER_PREFERENCES.mapStyle;
 }
 
 function safeIsoString(value: unknown, fallbackIso: string): string {
@@ -305,6 +313,7 @@ function sanitizePreferences(raw: unknown): UserPreferences {
       DEFAULT_USER_PREFERENCES.maxWalkMeters,
     ),
     theme: normalizeTheme(raw.theme),
+    mapStyle: normalizeMapStyle(raw.mapStyle),
   };
 }
 
@@ -328,6 +337,7 @@ function migrateV0ToV1(raw: Record<string, unknown>, nowIso: string): Record<str
         prefsObj.minTransferGainMin ?? prefsObj.minGainMin ?? raw.minTransferGainMin ?? raw.minGainMin,
       maxWalkMeters: prefsObj.maxWalkMeters ?? raw.maxWalkMeters,
       theme: prefsObj.theme ?? raw.theme,
+      mapStyle: prefsObj.mapStyle ?? raw.mapStyle,
     },
   };
 }

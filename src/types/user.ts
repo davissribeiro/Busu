@@ -1,6 +1,7 @@
 /** User data persistence & JSON backup schema contract (implemented in Etapa 4). */
 
 export type ThemePreference = 'system' | 'light' | 'dark';
+export type MapStylePreference = 'minimal' | 'detailed';
 
 export interface SavedPlace {
   id: string;
@@ -26,6 +27,8 @@ export interface UserPreferences {
   /** Maximum walking distance (meters) to reach boarding/alighting stops. */
   maxWalkMeters: number;
   theme: ThemePreference;
+  /** Base map visual style: 'minimal' (Carto Voyager) or 'detailed' (OpenStreetMap). */
+  mapStyle: MapStylePreference;
 }
 
 export interface UserStoreData {

@@ -35,7 +35,12 @@ import {
 import { parseTimeToMinutes } from '../core/semob-normalize.ts';
 import { UserStore, type BackupImportMode } from '../core/user-store.ts';
 import type { ServiceDayType, TransitLine, TransitPattern } from '../types/transit.ts';
-import type { SavedPlace, ThemePreference, UserStoreData } from '../types/user.ts';
+import type {
+  MapStylePreference,
+  SavedPlace,
+  ThemePreference,
+  UserStoreData,
+} from '../types/user.ts';
 import { escapeHtml, formatShortDateTimeBrt } from './dom.ts';
 import { renderIcon, type IconName } from './icons.ts';
 import { LiveTransitMap } from './live-map.ts';
@@ -145,6 +150,8 @@ export class BusuApp {
     this.unsubStore = this.store.subscribe((next) => {
       this.userState = next;
       this.applyTheme(next.preferences.theme);
+      this.routeMap?.setMapStyle(next.preferences.mapStyle);
+      this.lineMap?.setMapStyle(next.preferences.mapStyle);
       this.render();
     });
 
@@ -335,6 +342,9 @@ export class BusuApp {
   }
 
   private syncMountedMaps(): void {
+    const mapStyle = this.userState.preferences.mapStyle;
+    const favoriteStopIds = new Set(this.userState.favoriteStopIds);
+
     // 1. Route Map
     const routeSlot = this.root.querySelector<HTMLElement>('[data-map-slot="route"]');
     const activeRoute = this.getActiveMapRouteOption(this.routeComparison);
@@ -348,7 +358,9 @@ export class BusuApp {
     ) {
       if (!this.routeMap || !this.routeMapHost) {
         this.routeMapHost = document.createElement('div');
-        this.routeMap = new LiveTransitMap(this.routeMapHost);
+        this.routeMap = new LiveTransitMap(this.routeMapHost, { mapStyle });
+      } else {
+        this.routeMap.setMapStyle(mapStyle);
       }
       routeSlot.innerHTML = '';
       routeSlot.appendChild(this.routeMapHost);
@@ -362,6 +374,7 @@ export class BusuApp {
         destination: this.selectedDest,
         snappedBuses: this.routeComparison.snappedBuses,
         rawVehicles: this.routeComparison.gps.vehicles,
+        favoriteStopIds,
         fitView: shouldFit,
       });
       this.routeMapLastKey = renderKey;
@@ -381,7 +394,9 @@ export class BusuApp {
     if (this.activeTab === 'lines' && lineSlot && selectedPattern) {
       if (!this.lineMap || !this.lineMapHost) {
         this.lineMapHost = document.createElement('div');
-        this.lineMap = new LiveTransitMap(this.lineMapHost);
+        this.lineMap = new LiveTransitMap(this.lineMapHost, { mapStyle });
+      } else {
+        this.lineMap.setMapStyle(mapStyle);
       }
       lineSlot.innerHTML = '';
       lineSlot.appendChild(this.lineMapHost);
@@ -392,6 +407,7 @@ export class BusuApp {
         graph: this.graph,
         pattern: selectedPattern,
         vehicles: this.lineLiveSnapshot?.vehicles ?? [],
+        favoriteStopIds,
         fitView: shouldFit,
       });
       this.lineMapLastKey = renderKey;
@@ -1410,6 +1426,24 @@ export class BusuApp {
               .join('')}
           </div>
         </div>
+
+        <div class="setting-row">
+          <strong>Estilo do mapa</strong>
+          <span class="xs muted">O modo minimalista reduz nomes e ícones de fundo mantendo cores suaves para ruas, áreas verdes e prédios.</span>
+          <div class="segmented" style="width:fit-content;" role="group" aria-label="Estilo do mapa base">
+            ${(
+              [
+                ['minimal', 'Minimalista'],
+                ['detailed', 'Detalhado (OSM)'],
+              ] as const
+            )
+              .map(
+                ([val, lbl]) =>
+                  `<button type="button" class="${prefs.mapStyle === val ? 'active' : ''}" aria-pressed="${prefs.mapStyle === val}" data-action="set-map-style" data-map-style="${val}">${lbl}</button>`,
+              )
+              .join('')}
+          </div>
+        </div>
       </section>
 
       <section class="card">
@@ -1613,6 +1647,11 @@ export class BusuApp {
           this.store.updatePreferences({ theme: t });
           break;
         }
+        case 'set-map-style': {
+          const mapStyle = btn.getAttribute('data-map-style') as MapStylePreference;
+          this.store.updatePreferences({ mapStyle });
+          break;
+        }
         case 'open-line': {
           const ln = btn.getAttribute('data-line');
           if (ln) void this.openLineDetail(ln);
@@ -1741,6 +1780,8 @@ export class BusuApp {
             graph: this.graph,
             maxWalkMeters: this.userState.preferences.maxWalkMeters,
             initialPoint: field === 'origin' ? this.selectedOrigin : this.selectedDest,
+            mapStyle: this.userState.preferences.mapStyle,
+            favoriteStopIds: new Set(this.userState.favoriteStopIds),
             onSelect: (place) => {
               if (field === 'origin') {
                 this.selectedOrigin = place;
@@ -1902,6 +1943,8 @@ export class BusuApp {
             title,
             graph: this.graph,
             maxWalkMeters: this.userState.preferences.maxWalkMeters,
+            mapStyle: this.userState.preferences.mapStyle,
+            favoriteStopIds: new Set(this.userState.favoriteStopIds),
             onSelect: (place) => {
               const label =
                 kind === 'home'

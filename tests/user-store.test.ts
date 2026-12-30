@@ -82,7 +82,12 @@ describe('UserStore persistence & CRUD', () => {
     expect(store.toggleFavoriteStop(8022)).toBe(true);
     expect(store.toggleFavoriteStop(7369)).toBe(false);
 
-    store.updatePreferences({ minTransferGainMin: 8, maxWalkMeters: 900, theme: 'dark' });
+    store.updatePreferences({
+      minTransferGainMin: 8,
+      maxWalkMeters: 900,
+      theme: 'dark',
+      mapStyle: 'detailed',
+    });
 
     // Re-open store from same storage to confirm full persistence
     const reloaded = new UserStore({ storage, now: fixedClock('2026-12-29T19:00:00.000Z') });
@@ -101,6 +106,7 @@ describe('UserStore persistence & CRUD', () => {
       minTransferGainMin: 8,
       maxWalkMeters: 900,
       theme: 'dark',
+      mapStyle: 'detailed',
     });
 
     // Removals work cleanly
@@ -186,6 +192,7 @@ describe('Schema migration & safety guards', () => {
       minTransferGainMin: 12,
       maxWalkMeters: 600,
       theme: 'light',
+      mapStyle: 'minimal',
     });
 
     // Migrated payload must be written back as schemaVersion 1
@@ -225,7 +232,12 @@ describe('JSON backup export & import', () => {
     });
     srcStore.toggleFavoriteLine('0.032');
     srcStore.toggleFavoriteStop(7124);
-    srcStore.updatePreferences({ minTransferGainMin: 7, maxWalkMeters: 750, theme: 'dark' });
+    srcStore.updatePreferences({
+      minTransferGainMin: 7,
+      maxWalkMeters: 750,
+      theme: 'dark',
+      mapStyle: 'detailed',
+    });
 
     const json = srcStore.exportBackupJson();
     const envelope = JSON.parse(json) as { app: string; schemaVersion: number };
@@ -242,6 +254,26 @@ describe('JSON backup export & import', () => {
     expect(dstStore.getState().savedPlaces[0]?.label).toBe('Casa');
     expect(dstStore.getState().frequentTrips[0]?.label).toBe('SQN 411 → Santa Lúcia');
     expect(dstStore.getState().preferences.minTransferGainMin).toBe(7);
+    expect(dstStore.getState().preferences.mapStyle).toBe('detailed');
+
+    // Backward compatibility: v1 backup without mapStyle defaults cleanly to 'minimal' (Voyager)
+    const legacyV1NoMapStyle = JSON.stringify({
+      app: 'busu',
+      schemaVersion: 1,
+      exportedAtIso: '2026-12-29T18:00:00.000Z',
+      data: {
+        schemaVersion: 1,
+        updatedAtIso: '2026-12-29T18:00:00.000Z',
+        savedPlaces: [],
+        frequentTrips: [],
+        favoriteLines: ['0.011'],
+        favoriteStopIds: [8022],
+        preferences: { minTransferGainMin: 5, maxWalkMeters: 600, theme: 'light' },
+      },
+    });
+    const legacyRes = dstStore.importBackupJson(legacyV1NoMapStyle, 'replace');
+    expect(legacyRes.ok).toBe(true);
+    expect(dstStore.getState().preferences.mapStyle).toBe('minimal');
   });
 
   it('merges backups without duplicating favorite lines, stops, or trips', () => {
