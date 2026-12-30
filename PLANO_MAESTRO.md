@@ -18,14 +18,19 @@
 | # | Fase | Status | Etapa | Dificuldade | Modelo recomendado | Alternativas |
 |---|---|---|---|---|---|---|
 | 1 | 1 | [x] | Validação das APIs da SEMOB-DF (Plano Piloto e 6 linhas-referência) e arquitetura base | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 2 | 2 | [x] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
-| 4 | 2 | [x] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini Helium** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
+| 2 | 2 | [x] | Pipeline de dados e grafo do Plano Piloto (linhas, horários, paradas e traçados) | Complexa | **Gemini 4 Neon** | Gemini 4 Carbon, Gemini Helium, Claude Opus 5.5 |
+| 4 | 2 | [x] | Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON) | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 3 | 3 | [x] | Motor de roteirização com integração (direto vs. baldeação) e busca de endereços | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 5 | 4 | [x] | Cliente de GPS ao vivo, limpeza de telemetria e ajuste em tempo real nas rotas | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 6 | 4 | [x] | Interface mobile-first, busca comparativa de rotas e horários | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen |
 | 7 | 5 | [x] | Mapa interativo ao vivo (rotas com baldeação, linhas e escolha por toque) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
 | 8 | 6 | [x] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
-| 9 | 7 | [x] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Hydrogen** | Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon |
+| 9 | 7 | [x] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Neon** | Claude Opus 5.5, Gemini 4 Carbon, Gemini Helium |
+| 10 | 8 | [ ] | Correção do pipeline SEMOB-DF (paradas faltantes na Esplanada N1 e nomes de quadras) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
+| 11 | 8 | [ ] | Reforma visual completa do Busu (identidade própria, zero emojis e ícones SVG) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
+| 12 | 9 | [ ] | Mapa interativo refinado (Carto Voyager minimalista, bolinhas por zoom, trava de arrasto e paradas favoritas) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
+| 13 | 9 | [ ] | UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 14 | 10 | [ ] | Validação final da revisão, build Web/Android e release v0.2.0 | Intermediária | **Gemini 4 Hydrogen** | - |
 
 ## Detalhamento
 
@@ -38,8 +43,7 @@
 - Dificuldade: Complexa
 - Onde roda: Agente no repositório
 - Modelo recomendado: Gemini 4 Neon
-- Motivo: indicada no plano (Placares divididos)
-- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Motivo: empate nos confrontos diretos; lidera mais resultados (Placares divididos)
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
@@ -52,10 +56,9 @@
 - Tipo de trabalho: Dados e pesquisa
 - Dificuldade: Complexa
 - Onde roda: Agente no repositório
-- Modelo recomendado: Gemini 4 Carbon
-- Motivo: indicada no plano (Placares divididos)
-- Palpite da IA (Gemini 4 Carbon): sem comparação suficiente nesta etapa
-- Alternativas: Gemini 4 Neon, Gemini Helium, Claude Opus 5.5
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: empate em tudo; a primeira na ordem de Meus modelos (Placares divididos)
+- Alternativas: Gemini 4 Carbon, Gemini Helium, Claude Opus 5.5
 - Placares: LiveBench 2.0 · Data Analysis: Gemini 4 Carbon 86.5, Gemini 4 Neon 85.3, Gemini 4 Hydrogen 83.2 | LiveBench 2.0 · Research: Gemini 4 Neon 94.5, Gemini 4 Carbon 92.5, Gemini Helium 91.4
 
 ## [x] Etapa 4: Dados do usuário (lugares salvos, favoritos, schemaVersion e backup JSON)
@@ -66,10 +69,9 @@
 - Tipo de trabalho: Programação e engenharia de software
 - Dificuldade: Intermediária
 - Onde roda: Agente no repositório
-- Modelo recomendado: Gemini Helium
-- Motivo: indicada no plano; nos placares ela não fica à frente das outras, confira (Placares divididos)
-- Palpite da IA (Gemini Helium): sem comparação suficiente nesta etapa
-- Alternativas: Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: empate nos confrontos diretos; lidera mais resultados (Placares divididos)
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
@@ -82,8 +84,7 @@
 - Dificuldade: Complexa
 - Onde roda: Agente no repositório
 - Modelo recomendado: Gemini 4 Neon
-- Motivo: indicada no plano (Placares divididos)
-- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Motivo: empate nos confrontos diretos; lidera mais resultados (Placares divididos)
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
@@ -97,8 +98,7 @@
 - Dificuldade: Complexa
 - Onde roda: Agente no repositório
 - Modelo recomendado: Gemini 4 Neon
-- Motivo: indicada no plano (Placares divididos)
-- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Motivo: empate nos confrontos diretos; lidera mais resultados (Placares divididos)
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
@@ -113,7 +113,6 @@
 - Onde roda: Agente no repositório
 - Modelo recomendado: Gemini 4 Neon
 - Motivo: tem a cota mais folgada entre as suficientes (mais forte: Claude Opus 5.5) (Evidência forte)
-- Palpite da IA (Gemini Helium): a evidência a coloca abaixo da mais forte nesta etapa; confira antes de usar
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Gemini 4 Hydrogen
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
@@ -127,7 +126,6 @@
 - Onde roda: Agente no repositório
 - Modelo recomendado: Claude Opus 5.5
 - Motivo: é a única que chega perto da mais forte (Evidência forte)
-- Palpite da IA (Gemini 4 Neon): a evidência a coloca abaixo da mais forte nesta etapa; confira antes de usar
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
@@ -141,7 +139,6 @@
 - Onde roda: Agente no repositório
 - Modelo recomendado: Gemini 4 Hydrogen
 - Motivo: a de menor custo entre as suficientes (mais forte: Gemini 4 Neon) (Evidência limitada)
-- Palpite da IA (Gemini 4 Carbon): a evidência não confirma nem contradiz (poucas medições)
 - Placares: Android Bench 2.0 · Taxa de aprovação: Gemini 4 Neon 33.3 (xhigh), Gemini 4 Hydrogen 28.7 (xhigh)
 - Avisos: Sem medição comparável: Gemini 4 Carbon, Gemini Helium, Claude Opus 5.5, Claude Sonnet 5.5
 
@@ -153,8 +150,78 @@
 - Tipo de trabalho: Revisão e escrita de texto
 - Dificuldade: Simples
 - Onde roda: Agente no repositório
-- Modelo recomendado: Gemini 4 Hydrogen
-- Motivo: indicada no plano; sem medição desta etapa, e na referência geral ela não fica à frente das outras (Sem medição específica)
-- Palpite da IA (Gemini 4 Hydrogen): sem comparação suficiente nesta etapa
-- Alternativas: Gemini 4 Neon, Claude Opus 5.5, Gemini 4 Carbon
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: vence cada uma das outras nos confrontos diretos (Sem medição específica)
+- Alternativas: Claude Opus 5.5, Gemini 4 Carbon, Gemini Helium
 - Placares: Artificial Analysis Intelligence Index 5.1: Gemini 4 Neon 59 (xhigh), Claude Opus 5.5 55 (max), Gemini 4 Carbon 55 (high) | LiveBench 2.0 · Geral: Gemini 4 Neon 85.7, Claude Opus 5.5 82.3, Gemini 4 Carbon 82.2
+
+## [ ] Etapa 10: Correção do pipeline SEMOB-DF (paradas faltantes na Esplanada N1 e nomes de quadras)
+- Situação: Não iniciada
+- Depende de: etapa 9
+- Objetivo: Corrigir os defeitos de dados da SEMOB-DF em src/pipeline/build-plano-piloto.ts e regerar public/data/plano-piloto.json: (1) recuperar paradas omitidas em /parada mas presentes em /parada/geojson (incluindo o lado esquerdo/N1 da Esplanada dos Ministérios: 8977-8982 e 8027) via snapping geométrico próximo ao traçado GeoLinhas respeitando sentido e lado da via para não capturar sentido contrário; (2) deduplicar paradas sobrepostas na mesma linha (<15 m, ex.: 7373/7374 e 7380/7381) e corrigir nomes repetidos/errados da SEMOB (ex.: 6 paradas seguidas SQN 408 na linha 0.011 e 8 seguidas SQS 212 no Eixo L Sul) cruzando coordenadas reais com quadras e ministérios do Plano Piloto.
+- Entrega verificável: Bundle public/data/plano-piloto.json regerado com paradas N1/S1 da Esplanada completas na 0.011 e demais linhas, nomes sequenciais corretos sem duplicatas, e testes automatizados passando (incluindo linha 0.011 e os 4 trajetos típicos).
+- Tipo de trabalho: Dados e pesquisa
+- Dificuldade: Complexa
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Carbon
+- Motivo: indicada no plano (Placares divididos)
+- Palpite da IA (Gemini 4 Carbon): sem comparação suficiente nesta etapa
+- Alternativas: Gemini 4 Neon, Gemini Helium, Claude Opus 5.5
+- Placares: LiveBench 2.0 · Data Analysis: Gemini 4 Carbon 86.5, Gemini 4 Neon 85.3, Gemini 4 Hydrogen 83.2 | LiveBench 2.0 · Research: Gemini 4 Neon 94.5, Gemini 4 Carbon 92.5, Gemini Helium 91.4
+
+## [ ] Etapa 11: Reforma visual completa do Busu (identidade própria, zero emojis e ícones SVG)
+- Situação: Não iniciada
+- Depende de: etapa 9
+- Objetivo: Refazer o design visual do Busu em src/style.css, index.html, src/ui/icons.ts e templates de src/ui/app.ts, src/ui/live-map.ts e src/ui/map-picker.ts: (1) eliminar 100% dos emojis da interface e popups do mapa, criando biblioteca interna de ícones SVG minimalistas; (2) estabelecer identidade visual própria de mobilidade urbana em Brasília (no mesmo padrão de acabamento, tipografia Plus Jakarta Sans + JetBrains Mono tabular, superfícies neutras com bordas finas, topbar/navegação translúcidas e contraste claro/escuro de HubIA e Controle, mas sem copiar o visual deles); (3) destacar linhas favoritas com seção própria e visual diferenciado na aba Linhas; (4) renomear Trajetos frequentes para Trajetos favoritos (preservando chave frequentTrips no JSON de backup); (5) remover o box verde Recomendado acima do mapa.
+- Entrega verificável: App com zero emojis, ícones SVG consistentes, design system próprio responsivo (360-412px e desktop, tema claro/escuro), linhas favoritas destacadas, rótulo Trajetos favoritos e banner redundante removido.
+- Tipo de trabalho: Interfaces, design e web
+- Dificuldade: Complexa
+- Onde roda: Agente no repositório
+- Modelo recomendado: Claude Opus 5.5
+- Motivo: é a única que chega perto da mais forte (Evidência forte)
+- Palpite da IA (Claude Opus 5.5): coincide com a sugestão da evidência
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon
+- Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
+
+## [ ] Etapa 12: Mapa interativo refinado (Carto Voyager minimalista, bolinhas por zoom, trava de arrasto e paradas favoritas)
+- Situação: Não iniciada
+- Depende de: etapa 11
+- Objetivo: Aprimorar src/ui/live-map.ts, src/ui/map-picker.ts, src/types/user.ts e src/core/user-store.ts: (1) adotar Carto Voyager como estilo padrão minimalista (menos nomes e ruído visual mantendo cores suaves para vegetação, ruas e prédios) e adicionar alternância nas Configurações entre Minimalista (Voyager) e Detalhado (OpenStreetMap), persistida com compatibilidade de backup JSON; (2) reduzir o tamanho das bolinhas de paradas e ajustá-las dinamicamente ao nível de zoom para nunca cobrir o traçado no zoom out; (3) iniciar o mapa com arrasto travado até o usuário tocar no mapa (preservando rolagem da página e mantendo gesto de pinça), com retorno ao estado travado ao sair ou tocar no botão; (4) destacar discretamente no mapa as paradas marcadas como favoritas.
+- Entrega verificável: Mapa com alternância Voyager/OSM persistida no backup, marcadores de paradas proporcionais ao zoom, rolagem da página fluida sem sequestro de arrasto, paradas favoritas destacadas no mapa e testes do store/mapa passando.
+- Tipo de trabalho: Interfaces, design e web
+- Dificuldade: Complexa
+- Onde roda: Agente no repositório
+- Modelo recomendado: Claude Opus 5.5
+- Motivo: é a única que chega perto da mais forte (Evidência forte)
+- Palpite da IA (Claude Opus 5.5): coincide com a sugestão da evidência
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon
+- Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
+
+## [ ] Etapa 13: UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit
+- Situação: Não iniciada
+- Depende de: etapa 11
+- Objetivo: Aprimorar fluxos em src/ui/app.ts, src/core/geocoder.ts, src/core/realtime-router.ts e src/ui/map-picker.ts: (1) solicitar permissão de GPS logo na abertura do app e manter Minha posição atual sempre como 1ª opção da Origem (pré-preenchida quando no Plano Piloto); (2) incluir Casa, Trabalho e demais lugares salvos no topo do autocomplete de Origem/Destino e ao focar campo vazio, permitindo nome/apelido livre e escolha por texto ou mapa ao salvar/editar um lugar; (3) selecionar automaticamente todo o texto ao clicar em Origem/Destino já preenchidos; (4) minimizar a caixa de busca após clicar em Buscar rotas com barra compacta clicável para expandir; (5) na tela de linha, substituir +3/+7/+12 pelo horário previsto real da próxima partida nas paradas e tornar toda a grade de horários clicável para recalcular os horários das paradas; (6) exibir claramente em verde o tempo restante do ônibus ao vivo até a parada (estilo Moovit) atualizando os contadores automaticamente no DOM sem recarregar a busca nem piscar o mapa.
+- Entrega verificável: Fluxos completos de GPS inicial, busca com apelidos salvos, cadastro de lugar com nome livre, busca recolhível, grade clicável com previsão real nas paradas e ETA ao vivo auto-atualizável validados com testes unitários.
+- Tipo de trabalho: Programação e engenharia de software
+- Dificuldade: Complexa
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: indicada no plano (Placares divididos)
+- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
+- Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
+- Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
+
+## [ ] Etapa 14: Validação final da revisão, build Web/Android e release v0.2.0
+- Situação: Não iniciada
+- Depende de: etapa 10, etapa 12, etapa 13
+- Objetivo: Executar validação completa da revisão (testes unitários, E2E dos 4 trajetos típicos, build Web e sincronização Android Capacitor), incrementar versionCode e preparar release v0.2.0 mantendo assinatura fixa ANDROID_KEYSTORE_* e compatibilidade do backup JSON e HubIA, integrando na main.
+- Entrega verificável: Todos os testes e builds verdes, PLANO_MAESTRO.md com etapas 10-14 concluídas e release v0.2.0 publicada na main.
+- Tipo de trabalho: Aplicativos para celular
+- Dificuldade: Intermediária
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Hydrogen
+- Motivo: a de menor custo entre as suficientes (mais forte: Gemini 4 Neon) (Evidência limitada)
+- Palpite da IA (Gemini 4 Hydrogen): coincide com a sugestão da evidência
+- Placares: Android Bench 2.0 · Taxa de aprovação: Gemini 4 Neon 33.3 (xhigh), Gemini 4 Hydrogen 28.7 (xhigh)
+- Avisos: Sem medição comparável: Gemini 4 Carbon, Gemini Helium, Claude Opus 5.5, Claude Sonnet 5.5
