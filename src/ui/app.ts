@@ -3,6 +3,7 @@ import {
   resolveMapPoint,
   searchPlaces,
   searchPlacesOffline,
+  searchSavedPlaces,
   type GeocodedPlace,
 } from '../core/geocoder.ts';
 import {
@@ -14,9 +15,13 @@ import { searchOfflineIndex } from '../core/offline-search.ts';
 import {
   applyRealtimeToRoute,
   collectRouteLineNumbers,
+  computeMinutesUntilArrival,
+  formatLiveArrivalLabel,
+  getLiveEtasForPatternStop,
   planRouteWithRealtime,
   snapLiveBusesToGraph,
   type RealtimeRouteComparison,
+  type SnappedLiveBus,
 } from '../core/realtime-router.ts';
 import {
   formatMinutesAsTime,
@@ -26,6 +31,7 @@ import {
   type TransitGraphIndex,
 } from '../core/router.ts';
 import {
+  computeStopPredictedTimes,
   formatDayTypeLabel,
   formatDistanceLabel,
   formatFareBrl,
@@ -45,6 +51,7 @@ import { escapeHtml, formatShortDateTimeBrt } from './dom.ts';
 import { renderIcon, type IconName } from './icons.ts';
 import { LiveTransitMap } from './live-map.ts';
 import { openMapPointPicker } from './map-picker.ts';
+import { openSavePlaceModal } from './place-modal.ts';
 
 export type ActiveTab = 'home' | 'routes' | 'lines' | 'settings';
 
@@ -66,8 +73,11 @@ export class BusuApp {
   private activeTab: ActiveTab = 'home';
   private userState: UserStoreData;
 
-  // Global GPS status shown in header
+  // Global GPS status shown in header & user device geolocation
   private headerGps: LiveGpsSnapshot | null = null;
+  private userLocationStatus: 'idle' | 'loading' | 'ready' | 'outside' | 'denied' | 'unavailable' =
+    'idle';
+  private currentUserLocation: GeocodedPlace | null = null;
   private isNavigatorOnline =
     typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean'
       ? navigator.onLine
@@ -86,16 +96,20 @@ export class BusuApp {
   private routeCustomTime = '08:00';
   private routeComparison: RealtimeRouteComparison | null = null;
   private routeLoadingGps = false;
+  private routeFormCollapsed = false;
   private showAllAlternatives = false;
   private selectedMapRouteId: string | null = null;
   private routeMapExpanded = false;
+  private lastAutoSelectedInput: HTMLInputElement | null = null;
 
   // Lines tab & detail state
   private lineSearchQuery = '';
   private selectedLineNumber: string | null = null;
   private selectedPatternId: string | null = null;
+  private selectedLineDepartureMin: number | null = null;
   private lineDayTab: ServiceDayType;
   private lineLiveSnapshot: LiveGpsSnapshot | null = null;
+  private lineSnappedBuses: SnappedLiveBus[] = [];
   private lineGpsLoading = false;
   private lineMapExpanded = false;
 
@@ -162,10 +176,14 @@ export class BusuApp {
         document.addEventListener('visibilitychange', this.handleVisibilityChange);
       }
       this.clockInterval = window.setInterval(() => {
-        if (this.activeTab === 'home' || (this.activeTab === 'lines' && this.selectedLineNumber)) {
+        if (this.activeTab === 'home') {
           this.render();
+        } else if (this.activeTab === 'routes' && this.routeComparison && this.routeUseNow) {
+          this.updateRouteResultsInPlace();
+        } else if (this.activeTab === 'lines' && this.selectedLineNumber) {
+          this.updateLineLiveRegionsInPlace();
         }
-      }, 30_000);
+      }, 20_000);
       this.liveRefreshInterval = window.setInterval(() => {
         void this.pollLiveBusesSmooth();
       }, 15_000);
@@ -173,6 +191,8 @@ export class BusuApp {
 
     this.attachEvents();
     this.render();
+    // Request device GPS permission automatically on first open and pre-fill Origin when in Plano Piloto
+    void this.requestUserLocation({ silent: true, selectAsOrigin: true, onlyIfOriginEmpty: true });
   }
 
   public destroy(): void {
@@ -238,11 +258,147 @@ export class BusuApp {
     }
   }
 
+  private requestUserLocation(options: {
+    silent: boolean;
+    selectAsOrigin: boolean;
+    onlyIfOriginEmpty?: boolean;
+    triggerRouteIfReady?: boolean;
+  }): void {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.userLocationStatus = 'unavailable';
+      if (!options.silent) {
+        this.showToast('Geolocalização indisponível neste navegador.');
+      }
+      this.renderAutocompleteMenu();
+      return;
+    }
+
+    this.userLocationStatus = 'loading';
+    this.renderAutocompleteMenu();
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const resolved = await resolveMapPoint(
+          this.graph,
+          pos.coords.latitude,
+          pos.coords.longitude,
+          { maxWalkMeters: this.userState.preferences.maxWalkMeters },
+        );
+        if (!resolved.withinPlanoPiloto) {
+          this.userLocationStatus = 'outside';
+          this.currentUserLocation = null;
+          if (!options.silent) {
+            this.showToast('Sua localização atual está fora do recorte do Plano Piloto.');
+          }
+          this.renderAutocompleteMenu();
+          return;
+        }
+
+        const gpsPlace: GeocodedPlace = {
+          ...resolved,
+          id: 'gps:current',
+          label: `Minha posição (${resolved.label})`,
+        };
+        this.currentUserLocation = gpsPlace;
+        this.userLocationStatus = 'ready';
+
+        const shouldFillOrigin =
+          options.selectAsOrigin &&
+          (!options.onlyIfOriginEmpty || (!this.selectedOrigin && !this.originQuery.trim()));
+
+        if (shouldFillOrigin) {
+          this.selectedOrigin = gpsPlace;
+          this.originQuery = gpsPlace.label;
+          this.activeAutocompleteField = null;
+          this.autocompleteResults = [];
+          this.render();
+          if (options.triggerRouteIfReady && this.selectedDest) {
+            void this.runRouteCalculation();
+          }
+        } else {
+          this.renderAutocompleteMenu();
+        }
+      },
+      () => {
+        this.userLocationStatus = 'denied';
+        if (!options.silent) {
+          this.showToast('Não foi possível obter o GPS do aparelho. Escolha por texto ou no mapa.');
+        }
+        this.renderAutocompleteMenu();
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30_000 },
+    );
+  }
+
+  private updateRouteResultsInPlace(): void {
+    const cmp = this.routeComparison;
+    if (!cmp || this.activeTab !== 'routes') return;
+
+    const activeMapRoute = this.getActiveMapRouteOption(cmp);
+    const resultsRegion = this.root.querySelector<HTMLElement>('[data-live-region="route-results"]');
+    if (resultsRegion) {
+      resultsRegion.innerHTML = this.renderRouteResultsInnerHtml(cmp, activeMapRoute);
+    }
+
+    // Also update map route switcher duration pills without touching the Leaflet map DOM
+    if (cmp.bestDirect) {
+      const directBtn = this.root.querySelector<HTMLElement>(
+        `[data-action="select-map-route"][data-route-id="${cmp.bestDirect.id}"] .mono`,
+      );
+      if (directBtn) directBtn.textContent = `${cmp.bestDirect.totalDurationMin}m`;
+    }
+    if (cmp.bestTransfer) {
+      const transferBtn = this.root.querySelector<HTMLElement>(
+        `[data-action="select-map-route"][data-route-id="${cmp.bestTransfer.id}"] .mono`,
+      );
+      if (transferBtn) transferBtn.textContent = `${cmp.bestTransfer.totalDurationMin}m`;
+    }
+  }
+
+  private updateLineLiveRegionsInPlace(): void {
+    if (this.activeTab !== 'lines' || !this.selectedLineNumber) return;
+    const patterns = this.graph.bundle.patterns.filter(
+      (p) => p.lineNumber === this.selectedLineNumber,
+    );
+    const pattern = patterns.find((p) => p.id === this.selectedPatternId) ?? patterns[0];
+    if (!pattern) return;
+
+    const nowBrt = getBrasiliaNow();
+    const liveInfoSlot = this.root.querySelector<HTMLElement>('[data-live-region="line-live-info"]');
+    if (liveInfoSlot) {
+      const liveBuses = this.lineLiveSnapshot?.vehicles ?? [];
+      liveInfoSlot.innerHTML = this.lineGpsLoading
+        ? `<span class="xs muted">Consultando ônibus ao vivo…</span>`
+        : liveBuses.length > 0
+          ? `<span class="xs inline-meta" style="color:var(--ok);font-weight:700;"><span class="live-pulse-dot" aria-hidden="true"></span><span>${liveBuses.length} ônibus ao vivo agora (${formatSignalAgeLabel(this.lineLiveSnapshot?.freshestAgeSeconds ?? null)})</span></span>`
+          : `<span class="xs muted">${escapeHtml(this.lineLiveSnapshot?.badgeLabel ?? 'Horário programado')}</span>`;
+    }
+
+    const stopsContainer = this.root.querySelector<HTMLElement>(
+      '[data-live-region="line-stops-container"]',
+    );
+    if (stopsContainer) {
+      const nextToday = getNextDeparture(pattern, nowBrt.dayType, nowBrt.minutesSinceMidnight);
+      const tabDepartures = pattern.departures[this.lineDayTab];
+      const effectiveDepartureMin = this.resolveLineEffectiveDepartureMin(
+        tabDepartures,
+        nowBrt.dayType,
+        nextToday?.departureMin ?? null,
+      );
+      stopsContainer.innerHTML = this.renderLineStopsTimelineHtml(
+        pattern,
+        effectiveDepartureMin,
+        nowBrt.dayType,
+        nowBrt.minutesSinceMidnight,
+      );
+    }
+  }
+
   private async pollLiveBusesSmooth(): Promise<void> {
     if (!this.isNavigatorOnline || this.liveRefreshInFlight) return;
     if (typeof document !== 'undefined' && document.hidden) return;
 
-    // 1. Active route map smooth update (in-place marker movement, zero DOM rebuild)
+    // 1. Active route map + Moovit-style live ETA smooth update (zero map rebuild/flicker)
     if (
       this.activeTab === 'routes' &&
       this.routeComparison &&
@@ -258,19 +414,23 @@ export class BusuApp {
         this.headerGps = snap;
         if (this.activeTab !== 'routes' || !this.routeComparison || !this.routeMap) return;
 
-        const updated = applyRealtimeToRoute(
-          this.graph,
-          {
-            origin: this.selectedOrigin,
-            destination: this.selectedDest,
-            departureMin: this.routeComparison.query.departureMin,
-            dayType: this.routeComparison.query.dayType,
-            maxWalkMeters: this.userState.preferences.maxWalkMeters,
-            minTransferGainMin: this.userState.preferences.minTransferGainMin,
-          },
-          this.routeComparison.baseline,
-          snap,
-        );
+        const nowMin = this.routeUseNow
+          ? getBrasiliaNow().minutesSinceMidnight
+          : this.routeComparison.query.departureMin;
+        const query = {
+          origin: this.selectedOrigin,
+          destination: this.selectedDest,
+          departureMin: nowMin,
+          dayType: this.routeComparison.query.dayType,
+          maxWalkMeters: this.userState.preferences.maxWalkMeters,
+          minTransferGainMin: this.userState.preferences.minTransferGainMin,
+        };
+        const baseline =
+          nowMin !== this.routeComparison.query.departureMin
+            ? planRoute(this.graph, query)
+            : this.routeComparison.baseline;
+
+        const updated = applyRealtimeToRoute(this.graph, query, baseline, snap);
         this.routeComparison = updated;
 
         const activeOpt = this.getActiveMapRouteOption(updated);
@@ -298,6 +458,7 @@ export class BusuApp {
                 : snap.badgeLabel;
           }
         }
+        this.updateRouteResultsInPlace();
         this.updateHeaderStatusInPlace();
       } finally {
         this.liveRefreshInFlight = false;
@@ -305,7 +466,7 @@ export class BusuApp {
       return;
     }
 
-    // 2. Active line detail map smooth update
+    // 2. Active line detail map + stop live ETAs smooth update
     if (this.activeTab === 'lines' && this.selectedLineNumber && this.lineMap) {
       const ln = this.selectedLineNumber;
       this.liveRefreshInFlight = true;
@@ -319,6 +480,7 @@ export class BusuApp {
           this.graph.bundle.patterns.find((p) => p.id === this.selectedPatternId) ??
           this.graph.bundle.patterns.find((p) => p.lineNumber === ln);
         const snapped = snapLiveBusesToGraph(this.graph, snap.vehicles);
+        this.lineSnappedBuses = snapped;
 
         this.lineMap.updateLiveBuses({
           graph: this.graph,
@@ -334,6 +496,7 @@ export class BusuApp {
               ? `${snap.vehicles.length} ônibus ao vivo · ${formatSignalAgeLabel(snap.freshestAgeSeconds)}`
               : snap.badgeLabel;
         }
+        this.updateLineLiveRegionsInPlace();
         this.updateHeaderStatusInPlace();
       } finally {
         this.liveRefreshInFlight = false;
@@ -456,6 +619,8 @@ export class BusuApp {
   private async runRouteCalculation(forceGpsRefresh = false): Promise<void> {
     if (!this.selectedOrigin || !this.selectedDest) return;
 
+    this.routeFormCollapsed = true;
+    this.activeAutocompleteField = null;
     const depMin = this.getEffectiveDepartureMin();
     const query = {
       origin: this.selectedOrigin,
@@ -521,9 +686,11 @@ export class BusuApp {
     this.activeTab = 'lines';
     this.selectedLineNumber = lineNumber;
     this.selectedPatternId = patterns[0]!.id;
+    this.selectedLineDepartureMin = null;
     this.lineMapLastKey = null;
     this.lineDayTab = getBrasiliaNow().dayType;
     this.lineLiveSnapshot = null;
+    this.lineSnappedBuses = [];
     this.lineGpsLoading = true;
     this.render();
 
@@ -531,6 +698,7 @@ export class BusuApp {
     this.headerGps = snap;
     if (this.selectedLineNumber === lineNumber) {
       this.lineLiveSnapshot = snap;
+      this.lineSnappedBuses = snapLiveBusesToGraph(this.graph, snap.vehicles);
       this.lineGpsLoading = false;
       this.render();
     }
@@ -551,23 +719,49 @@ export class BusuApp {
     void this.runRouteCalculation();
   }
 
+  private mergeSavedAndSearchResults(
+    saved: readonly GeocodedPlace[],
+    others: readonly GeocodedPlace[],
+    limit: number,
+  ): GeocodedPlace[] {
+    const merged: GeocodedPlace[] = [...saved];
+    for (const item of others) {
+      const dup = merged.some(
+        (m) =>
+          Math.abs(m.lat - item.lat) < 0.0005 &&
+          Math.abs(m.lon - item.lon) < 0.0005 &&
+          m.label.toLowerCase() === item.label.toLowerCase(),
+      );
+      if (!dup) merged.push(item);
+      if (merged.length >= limit) break;
+    }
+    return merged.slice(0, limit);
+  }
+
   private triggerAutocomplete(field: 'origin' | 'dest', query: string): void {
     this.activeAutocompleteField = field;
     const trimmed = query.trim();
+    const maxWalkMeters = this.userState.preferences.maxWalkMeters;
+    const savedMatches = searchSavedPlaces(this.graph, this.userState.savedPlaces, trimmed, {
+      limit: 6,
+      maxWalkMeters,
+    });
+
     if (!trimmed) {
-      this.autocompleteResults = [];
+      this.autocompleteResults = savedMatches;
       this.renderAutocompleteMenu();
       return;
     }
 
-    // Immediate offline suggestions
-    this.autocompleteResults = searchPlacesOffline(this.graph, trimmed, {
+    // Immediate saved places + offline suggestions
+    const offline = searchPlacesOffline(this.graph, trimmed, {
       limit: 6,
-      maxWalkMeters: this.userState.preferences.maxWalkMeters,
+      maxWalkMeters,
     });
+    this.autocompleteResults = this.mergeSavedAndSearchResults(savedMatches, offline, 7);
     this.renderAutocompleteMenu();
 
-    // Debounced online Photon/Nominatim enrichment
+    // Debounced online Photon/Nominatim enrichment (keeping saved places at top)
     if (this.autocompleteTimer !== null && typeof window !== 'undefined') {
       window.clearTimeout(this.autocompleteTimer);
     }
@@ -576,41 +770,95 @@ export class BusuApp {
         const enriched = await searchPlaces(this.graph, trimmed, {
           limit: 6,
           allowOnline: true,
-          maxWalkMeters: this.userState.preferences.maxWalkMeters,
+          maxWalkMeters,
         });
         const currentText = field === 'origin' ? this.originQuery : this.destQuery;
         if (this.activeAutocompleteField === field && currentText.trim() === trimmed) {
-          this.autocompleteResults = enriched;
+          this.autocompleteResults = this.mergeSavedAndSearchResults(savedMatches, enriched, 7);
           this.renderAutocompleteMenu();
         }
       }, 280);
     }
   }
 
+  private renderGpsOriginOptionHtml(): string {
+    let subtitle = 'Toque para localizar via GPS';
+    if (this.currentUserLocation) {
+      const stopNote =
+        this.currentUserLocation.nearestStopMeters !== null
+          ? ` · parada a ${this.currentUserLocation.nearestStopMeters} m`
+          : '';
+      subtitle = `${this.currentUserLocation.label.replace(/^Minha posição \((.*)\)$/, '$1')}${stopNote}`;
+    } else if (this.userLocationStatus === 'loading') {
+      subtitle = 'Obtendo localização via GPS…';
+    } else if (this.userLocationStatus === 'outside') {
+      subtitle = 'Fora do Plano Piloto · toque para atualizar';
+    } else if (this.userLocationStatus === 'denied') {
+      subtitle = 'Permissão de GPS negada · toque para tentar novamente';
+    }
+
+    return `
+      <button type="button" class="suggestion-item is-gps" data-action="pick-current-location">
+        <span class="suggestion-item-icon">${renderIcon('crosshair', 16)}</span>
+        <span class="list-item-main">
+          <span class="list-item-title">Minha posição atual</span>
+          <span class="list-item-sub">${escapeHtml(subtitle)}</span>
+        </span>
+        <span class="suggestion-tag">GPS</span>
+      </button>
+    `;
+  }
+
   private renderAutocompleteMenu(): void {
     const menus = this.root.querySelectorAll<HTMLElement>('[data-autocomplete-menu]');
     menus.forEach((menu) => {
       const field = menu.getAttribute('data-autocomplete-menu');
-      if (field !== this.activeAutocompleteField || this.autocompleteResults.length === 0) {
+      const showGpsFirst = field === 'origin';
+      if (
+        field !== this.activeAutocompleteField ||
+        (!showGpsFirst && this.autocompleteResults.length === 0)
+      ) {
         menu.innerHTML = '';
         menu.hidden = true;
         return;
       }
 
-      menu.hidden = false;
-      menu.innerHTML = this.autocompleteResults
-        .map(
-          (item, idx) => `
-            <button type="button" class="suggestion-item" data-action="pick-suggestion" data-field="${field}" data-idx="${idx}">
+      const gpsHtml = showGpsFirst ? this.renderGpsOriginOptionHtml() : '';
+      const itemsHtml = this.autocompleteResults
+        .map((item, idx) => {
+          const isSaved = item.source === 'saved';
+          const savedKind = item.savedKind ?? 'favorite';
+          const iconName: IconName = isSaved
+            ? savedKind === 'home'
+              ? 'home'
+              : savedKind === 'work'
+                ? 'briefcase'
+                : 'pin'
+            : 'pin';
+          const tagLabel = isSaved
+            ? savedKind === 'home'
+              ? 'Casa'
+              : savedKind === 'work'
+                ? 'Trabalho'
+                : 'Salvo'
+            : item.source === 'offline'
+              ? 'Offline'
+              : 'Mapa';
+          return `
+            <button type="button" class="suggestion-item ${isSaved ? 'is-saved' : ''}" data-action="pick-suggestion" data-field="${field}" data-idx="${idx}">
+              <span class="suggestion-item-icon ${isSaved ? savedKind : ''}">${renderIcon(iconName, 15)}</span>
               <span class="list-item-main">
                 <span class="list-item-title">${escapeHtml(item.label)}</span>
                 <span class="list-item-sub">${escapeHtml(item.subtitle)}${item.nearestStopMeters !== null ? ` · parada a ${item.nearestStopMeters} m` : ''}</span>
               </span>
-              <span class="xs muted">${item.source === 'offline' ? 'Offline' : 'Mapa'}</span>
+              <span class="suggestion-tag">${tagLabel}</span>
             </button>
-          `,
-        )
+          `;
+        })
         .join('');
+
+      menu.hidden = false;
+      menu.innerHTML = `${gpsHtml}${itemsHtml}`;
     });
   }
 
@@ -805,93 +1053,188 @@ export class BusuApp {
   // ===========================================================================
   // TAB 2: ROUTES (Comparative Direct vs. 1 Transfer)
   // ===========================================================================
+  private renderRouteResultsInnerHtml(
+    cmp: RealtimeRouteComparison,
+    activeMapRoute: RouteOption | null,
+  ): string {
+    const compareCards = `
+      <div class="compare-grid">
+        ${
+          cmp.bestDirect
+            ? this.renderRouteOptionCard(
+                cmp.bestDirect,
+                'Melhor ônibus direto',
+                cmp.recommendation === 'direct',
+                null,
+                activeMapRoute?.id === cmp.bestDirect.id,
+              )
+            : `<article class="route-card"><div class="route-card-head"><strong>Ônibus direto</strong></div><p class="small muted" style="margin:0;">Nenhuma linha direta disponível neste horário.</p></article>`
+        }
+        ${
+          cmp.bestTransfer
+            ? this.renderRouteOptionCard(
+                cmp.bestTransfer,
+                'Melhor com 1 integração',
+                cmp.recommendation === 'transfer_faster' || cmp.recommendation === 'transfer_only',
+                cmp.timeSavedWithTransferMin,
+                activeMapRoute?.id === cmp.bestTransfer.id,
+              )
+            : `<article class="route-card"><div class="route-card-head"><strong>1 integração</strong></div><p class="small muted" style="margin:0;">Nenhuma combinação com 1 baldeação superou o trajeto direto.</p></article>`
+        }
+      </div>
+    `;
+
+    const extraDirect = cmp.directOptions.slice(1);
+    const extraTransfer = cmp.transferOptions.slice(1);
+    const extraCount = extraDirect.length + extraTransfer.length;
+
+    const extrasHtml =
+      extraCount > 0
+        ? `
+          <section class="card" style="margin-top:0.8rem;">
+            <div class="card-title-row" style="margin-bottom:${this.showAllAlternatives ? '0.65rem' : '0'};">
+              <h3>Outras opções (${extraCount})</h3>
+              <button type="button" class="btn btn-ghost" data-action="toggle-more-routes">
+                ${this.showAllAlternatives ? 'Ocultar' : 'Mostrar todas'}
+              </button>
+            </div>
+            ${
+              this.showAllAlternatives
+                ? `<div class="stack">
+                    ${extraDirect.map((o) => this.renderRouteOptionCard(o, 'Direto alternativo', false, null, activeMapRoute?.id === o.id)).join('')}
+                    ${extraTransfer.map((o) => this.renderRouteOptionCard(o, 'Integração alternativa', false, null, activeMapRoute?.id === o.id)).join('')}
+                  </div>`
+                : ''
+            }
+          </section>
+        `
+        : '';
+
+    return `${compareCards}${extrasHtml}`;
+  }
+
   private renderRoutesTab(): string {
     const canSearch = Boolean(this.selectedOrigin && this.selectedDest);
+    const isCollapsed = Boolean(
+      this.routeFormCollapsed && this.routeComparison && this.selectedOrigin && this.selectedDest,
+    );
 
-    const formHtml = `
-      <section class="card">
-        <div class="itinerary-composer">
-          <div class="itinerary-rail" aria-hidden="true">
-            <span class="rail-dot origin"></span>
-            <span class="rail-line"></span>
-            <span class="rail-dot dest"></span>
-          </div>
-          <div class="itinerary-fields">
-            <div class="field-group">
-              <div class="field-header">
-                <label class="field-label" for="busu-origin-input">Origem</label>
-              </div>
-              <div class="input-row">
-                <input
-                  id="busu-origin-input"
-                  class="text-input"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="Ex.: SQN 411, Rodoviária, Clube da Aeronáutica…"
-                  value="${escapeHtml(this.originQuery)}"
-                  data-input="origin"
-                />
-                <button type="button" class="icon-btn" data-action="use-my-location" data-field="origin" title="Usar minha localização" aria-label="Usar minha localização">${renderIcon('crosshair', 18)}</button>
-                <button type="button" class="icon-btn" data-action="pick-on-map" data-field="origin" title="Escolher origem no mapa" aria-label="Escolher origem no mapa">${renderIcon('map', 18)}</button>
-              </div>
-              <div class="suggestions-menu" data-autocomplete-menu="origin" hidden></div>
+    const timeSummary = this.routeUseNow ? 'Agora' : this.routeCustomTime;
+
+    const formHtml = isCollapsed
+      ? `
+        <section class="card route-summary-card" data-route-form-state="collapsed">
+          <button type="button" class="route-summary-trigger" data-action="expand-route-form" aria-expanded="false" title="Toque para alterar origem, destino ou horário">
+            <div class="route-summary-endpoints">
+              <span class="route-summary-point"><i class="route-summary-dot origin" aria-hidden="true"></i><span>${escapeHtml(this.selectedOrigin!.label)}</span></span>
+              <span class="muted">→</span>
+              <span class="route-summary-point"><i class="route-summary-dot dest" aria-hidden="true"></i><span>${escapeHtml(this.selectedDest!.label)}</span></span>
             </div>
-
-            <div class="field-group">
-              <div class="field-header">
-                <label class="field-label" for="busu-dest-input">Destino</label>
-                <button type="button" class="btn btn-ghost" data-action="swap-endpoints" style="min-height:28px;padding:0.15rem 0.55rem;">${renderIcon('swap', 14)}<span>Inverter</span></button>
-              </div>
-              <div class="input-row">
-                <input
-                  id="busu-dest-input"
-                  class="text-input"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="Ex.: Ministério das Comunicações, APCEF, Santa Lúcia Sul…"
-                  value="${escapeHtml(this.destQuery)}"
-                  data-input="dest"
-                />
-                <button type="button" class="icon-btn" data-action="pick-on-map" data-field="dest" title="Escolher destino no mapa" aria-label="Escolher destino no mapa">${renderIcon('map', 18)}</button>
-              </div>
-              <div class="suggestions-menu" data-autocomplete-menu="dest" hidden></div>
+            <div class="route-summary-meta">
+              <span class="mono">${formatDayTypeLabel(this.routeDayType)} · ${escapeHtml(timeSummary)}</span>
+              <span class="route-summary-edit-hint">Toque para alterar</span>
             </div>
-          </div>
-        </div>
-
-        <div class="route-controls-row">
-          <div class="segmented" role="group" aria-label="Tipo de dia">
-            ${(['weekday', 'saturday', 'sunday'] as const)
-              .map(
-                (dt) =>
-                  `<button type="button" class="${this.routeDayType === dt ? 'active' : ''}" data-action="set-route-day" data-day="${dt}">${formatDayTypeLabel(dt)}</button>`,
-              )
-              .join('')}
-          </div>
-
-          <button type="button" class="btn btn-ghost ${this.routeUseNow ? 'is-active' : ''}" data-action="toggle-route-now">
-            ${this.routeUseNow ? `${renderIcon('timer', 15)}<span>Agora</span>` : `${renderIcon('clock', 15)}<span>Hora fixa</span>`}
           </button>
-
+          <div class="route-summary-actions">
+            <button type="button" class="icon-btn icon-btn-sm" data-action="swap-endpoints" title="Inverter origem e destino" aria-label="Inverter origem e destino">${renderIcon('swap', 15)}</button>
+            <button type="button" class="icon-btn icon-btn-sm" data-action="save-current-trip" title="Salvar como trajeto favorito" aria-label="Salvar como trajeto favorito">${renderIcon('star', 15)}</button>
+          </div>
+        </section>
+      `
+      : `
+        <section class="card" data-route-form-state="expanded">
           ${
-            !this.routeUseNow
-              ? `<input type="time" class="text-input time-input" value="${escapeHtml(this.routeCustomTime)}" data-input="route-time" aria-label="Horário de saída" />`
+            this.routeComparison
+              ? `
+                <div class="card-title-row" style="margin-bottom:0.55rem;">
+                  <span class="eyebrow">Alterar trajeto</span>
+                  <button type="button" class="btn btn-ghost" data-action="collapse-route-form" style="min-height:28px;padding:0.15rem 0.55rem;">Minimizar</button>
+                </div>
+              `
               : ''
           }
-        </div>
+          <div class="itinerary-composer">
+            <div class="itinerary-rail" aria-hidden="true">
+              <span class="rail-dot origin"></span>
+              <span class="rail-line"></span>
+              <span class="rail-dot dest"></span>
+            </div>
+            <div class="itinerary-fields">
+              <div class="field-group">
+                <div class="field-header">
+                  <label class="field-label" for="busu-origin-input">Origem</label>
+                </div>
+                <div class="input-row">
+                  <input
+                    id="busu-origin-input"
+                    class="text-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Posição atual, Casa, SQN 411, Rodoviária…"
+                    value="${escapeHtml(this.originQuery)}"
+                    data-input="origin"
+                  />
+                  <button type="button" class="icon-btn" data-action="use-my-location" data-field="origin" title="Usar minha localização" aria-label="Usar minha localização">${renderIcon('crosshair', 18)}</button>
+                  <button type="button" class="icon-btn" data-action="pick-on-map" data-field="origin" title="Escolher origem no mapa" aria-label="Escolher origem no mapa">${renderIcon('map', 18)}</button>
+                </div>
+                <div class="suggestions-menu" data-autocomplete-menu="origin" hidden></div>
+              </div>
 
-        <div class="route-controls-row" style="margin-top:0.75rem;">
-          <button type="button" class="btn btn-primary" style="flex:1;" data-action="calculate-route" ${canSearch ? '' : 'disabled'}>
-            ${renderIcon('search', 16)}<span>Buscar rotas</span>
-          </button>
-          ${
-            canSearch
-              ? `<button type="button" class="btn btn-secondary" data-action="save-current-trip" title="Salvar como trajeto favorito">${renderIcon('star', 16)}<span>Salvar</span></button>`
-              : ''
-          }
-        </div>
-      </section>
-    `;
+              <div class="field-group">
+                <div class="field-header">
+                  <label class="field-label" for="busu-dest-input">Destino</label>
+                  <button type="button" class="btn btn-ghost" data-action="swap-endpoints" style="min-height:28px;padding:0.15rem 0.55rem;">${renderIcon('swap', 14)}<span>Inverter</span></button>
+                </div>
+                <div class="input-row">
+                  <input
+                    id="busu-dest-input"
+                    class="text-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Trabalho, Ministério das Comunicações, APCEF…"
+                    value="${escapeHtml(this.destQuery)}"
+                    data-input="dest"
+                  />
+                  <button type="button" class="icon-btn" data-action="pick-on-map" data-field="dest" title="Escolher destino no mapa" aria-label="Escolher destino no mapa">${renderIcon('map', 18)}</button>
+                </div>
+                <div class="suggestions-menu" data-autocomplete-menu="dest" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="route-controls-row">
+            <div class="segmented" role="group" aria-label="Tipo de dia">
+              ${(['weekday', 'saturday', 'sunday'] as const)
+                .map(
+                  (dt) =>
+                    `<button type="button" class="${this.routeDayType === dt ? 'active' : ''}" data-action="set-route-day" data-day="${dt}">${formatDayTypeLabel(dt)}</button>`,
+                )
+                .join('')}
+            </div>
+
+            <button type="button" class="btn btn-ghost ${this.routeUseNow ? 'is-active' : ''}" data-action="toggle-route-now">
+              ${this.routeUseNow ? `${renderIcon('timer', 15)}<span>Agora</span>` : `${renderIcon('clock', 15)}<span>Hora fixa</span>`}
+            </button>
+
+            ${
+              !this.routeUseNow
+                ? `<input type="time" class="text-input time-input" value="${escapeHtml(this.routeCustomTime)}" data-input="route-time" aria-label="Horário de saída" />`
+                : ''
+            }
+          </div>
+
+          <div class="route-controls-row" style="margin-top:0.75rem;">
+            <button type="button" class="btn btn-primary" style="flex:1;" data-action="calculate-route" ${canSearch ? '' : 'disabled'}>
+              ${renderIcon('search', 16)}<span>Buscar rotas</span>
+            </button>
+            ${
+              canSearch
+                ? `<button type="button" class="btn btn-secondary" data-action="save-current-trip" title="Salvar como trajeto favorito">${renderIcon('star', 16)}<span>Salvar</span></button>`
+                : ''
+            }
+          </div>
+        </section>
+      `;
 
     if (!this.routeComparison) {
       return `
@@ -971,65 +1314,34 @@ export class BusuApp {
       `
       : '';
 
-    const compareCards = `
-      <div class="compare-grid">
-        ${
-          cmp.bestDirect
-            ? this.renderRouteOptionCard(
-                cmp.bestDirect,
-                'Melhor ônibus direto',
-                cmp.recommendation === 'direct',
-                null,
-                activeMapRoute?.id === cmp.bestDirect.id,
-              )
-            : `<article class="route-card"><div class="route-card-head"><strong>Ônibus direto</strong></div><p class="small muted" style="margin:0;">Nenhuma linha direta disponível neste horário.</p></article>`
-        }
-        ${
-          cmp.bestTransfer
-            ? this.renderRouteOptionCard(
-                cmp.bestTransfer,
-                'Melhor com 1 integração',
-                cmp.recommendation === 'transfer_faster' || cmp.recommendation === 'transfer_only',
-                cmp.timeSavedWithTransferMin,
-                activeMapRoute?.id === cmp.bestTransfer.id,
-              )
-            : `<article class="route-card"><div class="route-card-head"><strong>1 integração</strong></div><p class="small muted" style="margin:0;">Nenhuma combinação com 1 baldeação superou o trajeto direto.</p></article>`
-        }
-      </div>
-    `;
-
-    const extraDirect = cmp.directOptions.slice(1);
-    const extraTransfer = cmp.transferOptions.slice(1);
-    const extraCount = extraDirect.length + extraTransfer.length;
-
-    const extrasHtml =
-      extraCount > 0
-        ? `
-          <section class="card">
-            <div class="card-title-row" style="margin-bottom:${this.showAllAlternatives ? '0.65rem' : '0'};">
-              <h3>Outras opções (${extraCount})</h3>
-              <button type="button" class="btn btn-ghost" data-action="toggle-more-routes">
-                ${this.showAllAlternatives ? 'Ocultar' : 'Mostrar todas'}
-              </button>
-            </div>
-            ${
-              this.showAllAlternatives
-                ? `<div class="stack">
-                    ${extraDirect.map((o) => this.renderRouteOptionCard(o, 'Direto alternativo', false, null, activeMapRoute?.id === o.id)).join('')}
-                    ${extraTransfer.map((o) => this.renderRouteOptionCard(o, 'Integração alternativa', false, null, activeMapRoute?.id === o.id)).join('')}
-                  </div>`
-                : ''
-            }
-          </section>
-        `
-        : '';
-
     return `
       ${formHtml}
       ${noRoutesHtml}
       ${routeMapHtml}
-      ${compareCards}
-      ${extrasHtml}
+      <div data-live-region="route-results">${this.renderRouteResultsInnerHtml(cmp, activeMapRoute)}</div>
+    `;
+  }
+
+  private renderLegEtaBadge(
+    optionId: string,
+    legIndex: number,
+    leg: RouteOption['legs'][number],
+    nowRefMin: number,
+  ): string {
+    if (leg.isRealtimeAdjusted) {
+      const waitMin = computeMinutesUntilArrival(leg.boardMin, nowRefMin);
+      return `
+        <span class="live-eta-badge" data-live-eta-option="${escapeHtml(optionId)}" data-live-eta-leg="${legIndex}" title="Tempo em tempo real pelo GPS até a parada de embarque">
+          <span class="live-pulse-dot" aria-hidden="true"></span>
+          <span class="mono">${escapeHtml(formatLiveArrivalLabel(waitMin))}</span>
+        </span>
+      `;
+    }
+    return `
+      <span class="scheduled-eta-pill" title="Horário programado da grade SEMOB-DF">
+        ${renderIcon('clock', 12)}
+        <span>Embarque <span class="mono">${formatMinutesAsTime(leg.boardMin)}</span></span>
+      </span>
     `;
   }
 
@@ -1041,12 +1353,18 @@ export class BusuApp {
     isShownOnMap = false,
   ): string {
     const [leg1, leg2] = opt.legs;
-    const isRealtime = opt.legs.some((l) => l.isRealtimeAdjusted);
+    const nowRefMin = this.routeUseNow
+      ? getBrasiliaNow().minutesSinceMidnight
+      : this.routeComparison?.query.departureMin ?? opt.departureMin;
 
     const savingsPill =
       opt.kind === 'transfer' && typeof savedMin === 'number' && savedMin > 0
         ? `<span class="savings-pill">-${savedMin} min</span>`
         : '';
+
+    const primaryLiveEtaHtml = leg1.isRealtimeAdjusted
+      ? this.renderLegEtaBadge(opt.id, 0, leg1, nowRefMin)
+      : '';
 
     return `
       <article class="route-card ${isRecommended ? 'recommended' : ''} ${isShownOnMap ? 'map-selected' : ''}">
@@ -1069,18 +1387,20 @@ export class BusuApp {
           </div>
         </div>
 
+        ${primaryLiveEtaHtml ? `<div>${primaryLiveEtaHtml}</div>` : ''}
+
         <div class="route-metrics">
           <span class="metric-tag">${renderIcon('walk', 13)}<span>${opt.totalWalkMin} min (${formatDistanceLabel(opt.totalWalkMeters)})</span></span>
           <span class="metric-tag">${renderIcon('clock', 13)}<span>Espera ${opt.totalWaitMin} min</span></span>
           <span class="metric-tag">${renderIcon('bus', 13)}<span>Viagem ${opt.totalRideMin} min</span></span>
-          ${isRealtime ? `<span class="metric-tag live"><span class="live-pulse-dot" aria-hidden="true"></span><span>GPS ao vivo</span></span>` : ''}
         </div>
 
         <div class="leg-block">
           <div class="leg-head">
             <button type="button" class="line-badge" data-action="open-line" data-line="${escapeHtml(leg1.lineNumber)}">${escapeHtml(leg1.lineNumber)}</button>
-            <span class="leg-times"><strong>${formatMinutesAsTime(leg1.boardMin)}</strong> → ${formatMinutesAsTime(leg1.alightMin)} <span class="muted">(${leg1.rideMin} min)</span></span>
+            ${this.renderLegEtaBadge(opt.id, 0, leg1, nowRefMin)}
           </div>
+          <div class="leg-times"><strong>${formatMinutesAsTime(leg1.boardMin)}</strong> → ${formatMinutesAsTime(leg1.alightMin)} <span class="muted">· viagem ${leg1.rideMin} min</span></div>
           <div class="xs muted">Embarque: ${escapeHtml(leg1.boardStop.name)}</div>
           <div class="xs muted">Desembarque: ${escapeHtml(leg1.alightStop.name)} (${leg1.stopsCount} paradas)</div>
         </div>
@@ -1095,8 +1415,9 @@ export class BusuApp {
             <div class="leg-block leg-2">
               <div class="leg-head">
                 <button type="button" class="line-badge secondary" data-action="open-line" data-line="${escapeHtml(leg2.lineNumber)}">${escapeHtml(leg2.lineNumber)}</button>
-                <span class="leg-times"><strong>${formatMinutesAsTime(leg2.boardMin)}</strong> → ${formatMinutesAsTime(leg2.alightMin)} <span class="muted">(${leg2.rideMin} min)</span></span>
+                ${this.renderLegEtaBadge(opt.id, 1, leg2, nowRefMin)}
               </div>
+              <div class="leg-times"><strong>${formatMinutesAsTime(leg2.boardMin)}</strong> → ${formatMinutesAsTime(leg2.alightMin)} <span class="muted">· viagem ${leg2.rideMin} min</span></div>
               <div class="xs muted">Embarque: ${escapeHtml(leg2.boardStop.name)}</div>
               <div class="xs muted">Desembarque: ${escapeHtml(leg2.alightStop.name)} (${leg2.stopsCount} paradas)</div>
             </div>
@@ -1209,6 +1530,94 @@ export class BusuApp {
     `;
   }
 
+  private resolveLineEffectiveDepartureMin(
+    tabDepartures: readonly number[],
+    todayDayType: ServiceDayType,
+    nextTodayDepMin: number | null,
+  ): number | null {
+    if (
+      this.selectedLineDepartureMin !== null &&
+      tabDepartures.includes(this.selectedLineDepartureMin)
+    ) {
+      return this.selectedLineDepartureMin;
+    }
+    if (this.lineDayTab === todayDayType && nextTodayDepMin !== null) {
+      return nextTodayDepMin;
+    }
+    return tabDepartures[0] ?? null;
+  }
+
+  private renderLineStopsTimelineHtml(
+    pattern: TransitPattern,
+    effectiveDepartureMin: number | null,
+    todayDayType: ServiceDayType,
+    nowMin: number,
+  ): string {
+    const predictedStops =
+      effectiveDepartureMin !== null
+        ? computeStopPredictedTimes(pattern, effectiveDepartureMin)
+        : null;
+    const isViewingLiveNext =
+      this.lineDayTab === todayDayType && this.selectedLineDepartureMin === null;
+
+    return pattern.stops
+      .map((ps, idx) => {
+        const stop = this.graph.stopById.get(ps.stopId);
+        if (!stop) return '';
+        const isStopFav = this.userState.favoriteStopIds.includes(stop.id);
+        const predictedLabel = predictedStops?.[idx]?.timeLabel ?? `+${ps.offsetMin} min`;
+
+        let liveEtaHtml = '';
+        if (isViewingLiveNext && this.lineSnappedBuses.length > 0) {
+          const liveEtas = getLiveEtasForPatternStop(
+            this.graph,
+            this.lineSnappedBuses,
+            pattern.id,
+            idx,
+            nowMin,
+          );
+          const nextLive = liveEtas[0];
+          if (nextLive) {
+            liveEtaHtml = `
+              <span class="stop-live-eta" data-live-stop-eta="${stop.id}" title="Ônibus ao vivo no GPS">
+                <span class="live-pulse-dot" aria-hidden="true"></span>
+                <span>${escapeHtml(formatLiveArrivalLabel(nextLive.etaMinutes))}</span>
+              </span>
+            `;
+          }
+        }
+
+        return `
+          <div class="stop-row">
+            <div class="stop-time-col">
+              <span class="stop-time-pill" data-stop-predicted-time="${stop.id}">${escapeHtml(predictedLabel)}</span>
+              ${liveEtaHtml}
+            </div>
+            <button
+              type="button"
+              class="stop-focus-btn list-item-main"
+              data-action="focus-stop"
+              data-lat="${stop.lat}"
+              data-lon="${stop.lon}"
+              title="Centralizar esta parada no mapa"
+            >
+              <span class="list-item-title" style="font-size:0.86rem;">${escapeHtml(stop.name)}</span>
+              <span class="list-item-sub">Parada #${stop.id} · ${formatDistanceLabel(ps.distMeters)}</span>
+            </button>
+            <button
+              type="button"
+              class="icon-btn icon-btn-sm ${isStopFav ? 'fav-active' : ''}"
+              data-action="toggle-fav-stop"
+              data-stop-id="${stop.id}"
+              aria-label="${isStopFav ? 'Desfavoritar parada' : 'Favoritar parada'}"
+              title="${isStopFav ? 'Desfavoritar parada' : 'Favoritar parada'}"
+            >${renderIcon(isStopFav ? 'starFilled' : 'star', 15)}</button>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
   private renderLineDetail(lineNumber: string): string {
     const line = this.graph.lineByNumber.get(lineNumber);
     const patterns = this.graph.bundle.patterns.filter((p) => p.lineNumber === lineNumber);
@@ -1226,6 +1635,14 @@ export class BusuApp {
     const tabDepartures = pattern.departures[this.lineDayTab];
     const nextOnSelectedTab =
       this.lineDayTab === nowBrt.dayType ? nextToday?.departureMin ?? null : null;
+    const effectiveDepartureMin = this.resolveLineEffectiveDepartureMin(
+      tabDepartures,
+      nowBrt.dayType,
+      nextToday?.departureMin ?? null,
+    );
+    const isCustomSelected =
+      this.selectedLineDepartureMin !== null &&
+      effectiveDepartureMin === this.selectedLineDepartureMin;
 
     const liveBuses = this.lineLiveSnapshot?.vehicles ?? [];
     const liveInfoHtml = this.lineGpsLoading
@@ -1281,7 +1698,7 @@ export class BusuApp {
           <div style="min-width:0;">
             <div class="eyebrow">Próxima partida (${nowBrt.dayLabel})</div>
             <div class="countdown-big">${nextToday ? escapeHtml(nextToday.countdownLabel) : 'Sem partidas hoje'}</div>
-            <div style="margin-top:0.28rem;">${liveInfoHtml}</div>
+            <div style="margin-top:0.28rem;" data-live-region="line-live-info">${liveInfoHtml}</div>
           </div>
           ${
             nextToday
@@ -1312,7 +1729,10 @@ export class BusuApp {
 
       <section class="card">
         <div class="card-title-row">
-          <h3>Grade de horários</h3>
+          <div>
+            <h3>Grade de horários</h3>
+            <span class="xs muted">Toque em um horário para ver a previsão nas paradas abaixo</span>
+          </div>
           <div class="segmented" role="tablist" aria-label="Horários por dia">
             ${(['weekday', 'saturday', 'sunday'] as const)
               .map(
@@ -1327,11 +1747,19 @@ export class BusuApp {
             ? `<div class="timetable-grid">
                 ${tabDepartures
                   .map((min) => {
-                    const isNext = nextOnSelectedTab !== null && min === nextOnSelectedTab && !nextToday?.isTomorrow;
+                    const isNext =
+                      nextOnSelectedTab !== null && min === nextOnSelectedTab && !nextToday?.isTomorrow;
+                    const isSelected = effectiveDepartureMin === min;
                     const isPast =
                       this.lineDayTab === nowBrt.dayType && min < nowBrt.minutesSinceMidnight;
-                    const cls = isNext ? 'next' : isPast ? 'past' : '';
-                    return `<span class="time-cell ${cls}">${formatMinutesAsTime(min)}</span>`;
+                    const cls = [
+                      isSelected ? 'selected' : '',
+                      isNext ? 'next' : '',
+                      isPast && !isSelected ? 'past' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
+                    return `<button type="button" class="time-cell ${cls}" data-action="select-line-departure" data-min="${min}" aria-pressed="${isSelected}">${formatMinutesAsTime(min)}</button>`;
                   })
                   .join('')}
               </div>`
@@ -1344,38 +1772,30 @@ export class BusuApp {
           <h3>Paradas no Plano Piloto (${pattern.stops.length})</h3>
           <span class="xs muted">Toque na parada para focar no mapa</span>
         </div>
-        <div class="stops-timeline">
-          ${pattern.stops
-            .map((ps) => {
-              const stop = this.graph.stopById.get(ps.stopId);
-              if (!stop) return '';
-              const isStopFav = this.userState.favoriteStopIds.includes(stop.id);
-              return `
-                <div class="stop-row">
-                  <span class="stop-offset">+${ps.offsetMin} min</span>
-                  <button
-                    type="button"
-                    class="stop-focus-btn list-item-main"
-                    data-action="focus-stop"
-                    data-lat="${stop.lat}"
-                    data-lon="${stop.lon}"
-                    title="Centralizar esta parada no mapa"
-                  >
-                    <span class="list-item-title" style="font-size:0.86rem;">${escapeHtml(stop.name)}</span>
-                    <span class="list-item-sub">Parada #${stop.id} · ${formatDistanceLabel(ps.distMeters)}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="icon-btn icon-btn-sm ${isStopFav ? 'fav-active' : ''}"
-                    data-action="toggle-fav-stop"
-                    data-stop-id="${stop.id}"
-                    aria-label="${isStopFav ? 'Desfavoritar parada' : 'Favoritar parada'}"
-                    title="${isStopFav ? 'Desfavoritar parada' : 'Favoritar parada'}"
-                  >${renderIcon(isStopFav ? 'starFilled' : 'star', 15)}</button>
-                </div>
-              `;
-            })
-            .join('')}
+        ${
+          effectiveDepartureMin !== null
+            ? `
+              <div class="stop-schedule-banner">
+                <span>
+                  Horário previsto · saída <strong class="mono">${formatMinutesAsTime(effectiveDepartureMin)}</strong>
+                  <span class="muted">(${isCustomSelected ? 'horário escolhido' : 'próximo ônibus'})</span>
+                </span>
+                ${
+                  isCustomSelected
+                    ? `<button type="button" class="btn btn-ghost" data-action="reset-line-departure" style="min-height:28px;padding:0.12rem 0.55rem;">Voltar ao próximo</button>`
+                    : ''
+                }
+              </div>
+            `
+            : ''
+        }
+        <div class="stops-timeline" data-live-region="line-stops-container">
+          ${this.renderLineStopsTimelineHtml(
+            pattern,
+            effectiveDepartureMin,
+            nowBrt.dayType,
+            nowBrt.minutesSinceMidnight,
+          )}
         </div>
       </section>
     `;
@@ -1467,7 +1887,10 @@ export class BusuApp {
                         <span class="list-item-title">${escapeHtml(p.label)}</span>
                         <span class="list-item-sub">${escapeHtml(p.address ?? `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`)}</span>
                       </div>
-                      <button type="button" class="btn btn-danger" style="min-height:34px;padding:0.25rem 0.6rem;font-size:0.78rem;" data-action="remove-place" data-place-id="${escapeHtml(p.id)}" aria-label="Remover ${escapeHtml(p.label)}">${renderIcon('trash', 14)}<span>Remover</span></button>
+                      <div style="display:flex;gap:0.35rem;flex-shrink:0;">
+                        <button type="button" class="btn btn-ghost" style="min-height:34px;padding:0.25rem 0.6rem;font-size:0.78rem;" data-action="edit-place" data-place-id="${escapeHtml(p.id)}">Editar</button>
+                        <button type="button" class="btn btn-danger" style="min-height:34px;padding:0.25rem 0.55rem;font-size:0.78rem;" data-action="remove-place" data-place-id="${escapeHtml(p.id)}" aria-label="Remover ${escapeHtml(p.label)}">${renderIcon('trash', 14)}</button>
+                      </div>
                     </div>
                   `;
                   })
@@ -1618,8 +2041,50 @@ export class BusuApp {
   }
 
   private attachEvents(): void {
+    // Auto-select all text when clicking/focusing already-filled Origin/Destination inputs
+    // and open quick suggestions (Minha posição atual + Casa/Trabalho/lugares salvos)
+    this.root.addEventListener('focusin', (ev) => {
+      const target = ev.target as HTMLInputElement | null;
+      if (!target) return;
+      const inputType = target.getAttribute('data-input');
+      if (inputType !== 'origin' && inputType !== 'dest') return;
+
+      if (target.value.length > 0 && typeof target.select === 'function') {
+        target.select();
+        this.lastAutoSelectedInput = target;
+      }
+
+      const isAlreadyPicked =
+        (inputType === 'origin' && this.selectedOrigin !== null) ||
+        (inputType === 'dest' && this.selectedDest !== null);
+      this.triggerAutocomplete(inputType, isAlreadyPicked ? '' : target.value);
+    });
+
+    this.root.addEventListener('mouseup', (ev) => {
+      if (this.lastAutoSelectedInput && ev.target === this.lastAutoSelectedInput) {
+        ev.preventDefault();
+        this.lastAutoSelectedInput = null;
+      }
+    });
+
     this.root.addEventListener('click', (ev) => {
-      const btn = (ev.target as Element | null)?.closest<HTMLElement>('[data-action]');
+      const targetEl = ev.target as Element | null;
+      // Clicking an already-focused filled origin/dest input should also re-select all text and show suggestions
+      if (targetEl instanceof HTMLInputElement) {
+        const inputType = targetEl.getAttribute('data-input');
+        if (inputType === 'origin' || inputType === 'dest') {
+          if (targetEl.value.length > 0 && targetEl.selectionStart === targetEl.selectionEnd) {
+            targetEl.select();
+          }
+          const isAlreadyPicked =
+            (inputType === 'origin' && this.selectedOrigin !== null) ||
+            (inputType === 'dest' && this.selectedDest !== null);
+          this.triggerAutocomplete(inputType, isAlreadyPicked ? '' : targetEl.value);
+          return;
+        }
+      }
+
+      const btn = targetEl?.closest<HTMLElement>('[data-action]');
       if (!btn) {
         // Close open autocomplete menu when clicking outside
         if (this.activeAutocompleteField) {
@@ -1635,6 +2100,9 @@ export class BusuApp {
           const tab = btn.getAttribute('data-tab') as ActiveTab;
           this.activeTab = tab;
           if (tab !== 'lines') this.selectedLineNumber = null;
+          if (tab === 'routes' && !this.routeComparison) {
+            this.routeFormCollapsed = false;
+          }
           this.render();
           break;
         }
@@ -1659,17 +2127,33 @@ export class BusuApp {
         }
         case 'close-line-detail': {
           this.selectedLineNumber = null;
+          this.selectedLineDepartureMin = null;
           this.render();
           break;
         }
         case 'select-pattern': {
           this.selectedPatternId = btn.getAttribute('data-pattern');
+          this.selectedLineDepartureMin = null;
           this.lineMapLastKey = null;
           this.render();
           break;
         }
         case 'set-line-day': {
           this.lineDayTab = btn.getAttribute('data-day') as ServiceDayType;
+          this.selectedLineDepartureMin = null;
+          this.render();
+          break;
+        }
+        case 'select-line-departure': {
+          const min = Number(btn.getAttribute('data-min'));
+          if (Number.isFinite(min)) {
+            this.selectedLineDepartureMin = min;
+            this.render();
+          }
+          break;
+        }
+        case 'reset-line-departure': {
+          this.selectedLineDepartureMin = null;
           this.render();
           break;
         }
@@ -1682,10 +2166,24 @@ export class BusuApp {
               this.headerGps = snap;
               if (this.selectedLineNumber === ln) {
                 this.lineLiveSnapshot = snap;
+                this.lineSnappedBuses = snapLiveBusesToGraph(this.graph, snap.vehicles);
                 this.lineGpsLoading = false;
                 this.render();
               }
             });
+          }
+          break;
+        }
+        case 'expand-route-form': {
+          this.routeFormCollapsed = false;
+          this.render();
+          break;
+        }
+        case 'collapse-route-form': {
+          if (this.routeComparison) {
+            this.routeFormCollapsed = true;
+            this.activeAutocompleteField = null;
+            this.render();
           }
           break;
         }
@@ -1736,6 +2234,26 @@ export class BusuApp {
           if (Number.isInteger(sid) && sid > 0) {
             const added = this.store.toggleFavoriteStop(sid);
             this.showToast(added ? `Parada #${sid} favoritada.` : `Parada #${sid} removida.`);
+          }
+          break;
+        }
+        case 'pick-current-location': {
+          if (this.currentUserLocation) {
+            this.selectedOrigin = this.currentUserLocation;
+            this.originQuery = this.currentUserLocation.label;
+            this.activeAutocompleteField = null;
+            this.autocompleteResults = [];
+            this.render();
+            if (this.selectedDest) {
+              void this.runRouteCalculation();
+            }
+          } else {
+            this.requestUserLocation({
+              silent: false,
+              selectAsOrigin: true,
+              onlyIfOriginEmpty: false,
+              triggerRouteIfReady: true,
+            });
           }
           break;
         }
@@ -1799,32 +2317,12 @@ export class BusuApp {
           break;
         }
         case 'use-my-location': {
-          if (typeof navigator === 'undefined' || !navigator.geolocation) {
-            this.showToast('Geolocalização indisponível neste navegador.');
-            return;
-          }
-          navigator.geolocation.getCurrentPosition(
-            async (pos) => {
-              const resolved = await resolveMapPoint(
-                this.graph,
-                pos.coords.latitude,
-                pos.coords.longitude,
-                { maxWalkMeters: this.userState.preferences.maxWalkMeters },
-              );
-              if (!resolved.withinPlanoPiloto) {
-                this.showToast('Sua localização atual está fora do recorte do Plano Piloto.');
-                return;
-              }
-              this.selectedOrigin = { ...resolved, label: `Minha posição (${resolved.label})` };
-              this.originQuery = this.selectedOrigin.label;
-              this.render();
-              if (this.selectedDest) void this.runRouteCalculation();
-            },
-            () => {
-              this.showToast('Não foi possível obter o GPS do aparelho. Escolha por texto ou no mapa.');
-            },
-            { enableHighAccuracy: true, timeout: 8000 },
-          );
+          this.requestUserLocation({
+            silent: false,
+            selectAsOrigin: true,
+            onlyIfOriginEmpty: false,
+            triggerRouteIfReady: true,
+          });
           break;
         }
         case 'set-route-day': {
@@ -1913,18 +2411,26 @@ export class BusuApp {
             this.activeTab = 'routes';
             this.selectedDest = { label: place.label, lat: place.lat, lon: place.lon };
             this.destQuery = place.label;
-            // Pre-fill Home as origin if heading to Work, or vice versa
-            const counterpartKind = place.kind === 'work' ? 'home' : place.kind === 'home' ? 'work' : null;
-            const counterpart = counterpartKind
-              ? this.userState.savedPlaces.find((p) => p.kind === counterpartKind)
-              : undefined;
-            if (counterpart && !this.selectedOrigin) {
-              this.selectedOrigin = {
-                label: counterpart.label,
-                lat: counterpart.lat,
-                lon: counterpart.lon,
-              };
-              this.originQuery = counterpart.label;
+            // Pre-fill current GPS or Home/Work counterpart as origin when origin is empty
+            if (!this.selectedOrigin) {
+              if (this.currentUserLocation) {
+                this.selectedOrigin = this.currentUserLocation;
+                this.originQuery = this.currentUserLocation.label;
+              } else {
+                const counterpartKind =
+                  place.kind === 'work' ? 'home' : place.kind === 'home' ? 'work' : null;
+                const counterpart = counterpartKind
+                  ? this.userState.savedPlaces.find((p) => p.kind === counterpartKind)
+                  : undefined;
+                if (counterpart) {
+                  this.selectedOrigin = {
+                    label: counterpart.label,
+                    lat: counterpart.lat,
+                    lon: counterpart.lon,
+                  };
+                  this.originQuery = counterpart.label;
+                }
+              }
             }
             this.render();
             if (this.selectedOrigin && this.selectedDest) void this.runRouteCalculation();
@@ -1933,35 +2439,38 @@ export class BusuApp {
         }
         case 'add-saved-place': {
           const kind = (btn.getAttribute('data-kind') as SavedPlace['kind']) || 'favorite';
-          const title =
-            kind === 'home'
-              ? 'Definir Casa no mapa'
-              : kind === 'work'
-                ? 'Definir Trabalho no mapa'
-                : 'Salvar lugar favorito';
-          openMapPointPicker({
-            title,
+          openSavePlaceModal({
             graph: this.graph,
             maxWalkMeters: this.userState.preferences.maxWalkMeters,
             mapStyle: this.userState.preferences.mapStyle,
             favoriteStopIds: new Set(this.userState.favoriteStopIds),
-            onSelect: (place) => {
-              const label =
-                kind === 'home'
-                  ? `Casa · ${place.label}`
-                  : kind === 'work'
-                    ? `Trabalho · ${place.label}`
-                    : place.label;
-              this.store.savePlace({
-                label,
-                kind,
-                lat: place.lat,
-                lon: place.lon,
-                address: place.subtitle,
-              });
-              this.showToast(`"${label}" salvo!`);
+            initialKind: kind,
+            isOnline: this.isNavigatorOnline,
+            onSave: (saved) => {
+              this.store.savePlace(saved);
+              this.showToast(`"${saved.label}" salvo.`);
             },
           });
+          break;
+        }
+        case 'edit-place': {
+          const id = btn.getAttribute('data-place-id');
+          const existing = this.userState.savedPlaces.find((p) => p.id === id);
+          if (existing) {
+            openSavePlaceModal({
+              graph: this.graph,
+              maxWalkMeters: this.userState.preferences.maxWalkMeters,
+              mapStyle: this.userState.preferences.mapStyle,
+              favoriteStopIds: new Set(this.userState.favoriteStopIds),
+              initialKind: existing.kind,
+              existingPlace: existing,
+              isOnline: this.isNavigatorOnline,
+              onSave: (saved) => {
+                this.store.savePlace(saved);
+                this.showToast(`"${saved.label}" atualizado.`);
+              },
+            });
+          }
           break;
         }
         case 'remove-place': {

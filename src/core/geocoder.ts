@@ -1,16 +1,18 @@
 import { PLANO_PILOTO_BOUNDS } from '../config/semob.ts';
+import type { SavedPlace } from '../types/user.ts';
 import { searchOfflineIndex } from './offline-search.ts';
 import { findAccessStops, type RoutePoint, type TransitGraphIndex } from './router.ts';
 import { isWithinPlanoPilotoBbox, normalizeSearchText } from './semob-normalize.ts';
 import { haversineMeters } from '../pipeline/build-plano-piloto.ts';
 
-export type GeocodeSource = 'offline' | 'photon' | 'nominatim' | 'map';
+export type GeocodeSource = 'saved' | 'offline' | 'photon' | 'nominatim' | 'map';
 
 export interface GeocodedPlace extends RoutePoint {
   id: string;
   subtitle: string;
   source: GeocodeSource;
-  kind: 'place' | 'quadra' | 'stop' | 'address' | 'map';
+  kind: 'saved' | 'place' | 'quadra' | 'stop' | 'address' | 'map';
+  savedKind?: SavedPlace['kind'];
   withinPlanoPiloto: boolean;
   nearestStopMeters: number | null;
 }
@@ -108,6 +110,86 @@ function attachAccessMetadata(
     withinPlanoPiloto: isWithinPlanoPilotoBbox(base.lat, base.lon),
     nearestStopMeters,
   };
+}
+
+const SAVED_KIND_ORDER: Record<SavedPlace['kind'], number> = {
+  home: 0,
+  work: 1,
+  favorite: 2,
+};
+
+const SAVED_KIND_ALIASES: Record<SavedPlace['kind'], readonly string[]> = {
+  home: ['casa', 'home', 'residencia', 'minha casa'],
+  work: ['trabalho', 'work', 'escritorio', 'servico', 'meu trabalho'],
+  favorite: ['favorito', 'salvo', 'lugar salvo'],
+};
+
+/**
+ * Matches user saved places (Casa, Trabalho, and custom nicknames) synchronously.
+ * When `rawQuery` is empty, returns all saved places ordered by Home, Work, then favorites.
+ */
+export function searchSavedPlaces(
+  index: TransitGraphIndex,
+  savedPlaces: readonly SavedPlace[],
+  rawQuery: string,
+  options: { limit?: number; maxWalkMeters?: number } = {},
+): GeocodedPlace[] {
+  if (savedPlaces.length === 0) return [];
+  const limit = options.limit ?? 6;
+  const maxWalkMeters = options.maxWalkMeters ?? 600;
+  const normQuery = normalizeSearchText(rawQuery);
+  const tokens = normQuery ? normQuery.split(' ').filter(Boolean) : [];
+
+  const scored: Array<{ place: SavedPlace; score: number }> = [];
+
+  for (const place of savedPlaces) {
+    const normLabel = normalizeSearchText(place.label);
+    const normAddress = normalizeSearchText(place.address ?? '');
+    const kindAliases = SAVED_KIND_ALIASES[place.kind];
+
+    if (tokens.length === 0) {
+      scored.push({ place, score: 100 - SAVED_KIND_ORDER[place.kind] * 10 });
+      continue;
+    }
+
+    const haystack = `${normLabel} ${normAddress} ${kindAliases.join(' ')}`;
+    const allTokensMatch = tokens.every((tok) => haystack.includes(tok));
+    if (!allTokensMatch) continue;
+
+    let score = 50;
+    if (normLabel === normQuery || kindAliases.includes(normQuery)) {
+      score = 200;
+    } else if (normLabel.startsWith(normQuery) || kindAliases.some((a) => a.startsWith(normQuery))) {
+      score = 150;
+    } else if (normLabel.includes(normQuery)) {
+      score = 120;
+    } else if (normAddress.includes(normQuery)) {
+      score = 90;
+    }
+    score -= SAVED_KIND_ORDER[place.kind] * 2;
+    scored.push({ place, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score || SAVED_KIND_ORDER[a.place.kind] - SAVED_KIND_ORDER[b.place.kind]);
+
+  return scored.slice(0, limit).map(({ place }) => {
+    const kindTag = place.kind === 'home' ? 'Casa' : place.kind === 'work' ? 'Trabalho' : 'Lugar salvo';
+    const subtitle = place.address ? `${kindTag} · ${place.address}` : kindTag;
+    return attachAccessMetadata(
+      index,
+      {
+        id: `saved:${place.id}`,
+        label: place.label,
+        subtitle,
+        lat: place.lat,
+        lon: place.lon,
+        source: 'saved',
+        kind: 'saved',
+        savedKind: place.kind,
+      },
+      maxWalkMeters,
+    );
+  });
 }
 
 /**

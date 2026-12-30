@@ -2018,3 +2018,268 @@ textarea:focus-visible {
   white-space: nowrap;
   border: 0;
 }
+
+/* ==========================================================================
+   Etapa 13: Collapsible Search Bar, Saved/GPS Suggestions, Clickable Timetable,
+   and Moovit-Style Green Live ETA Badges
+   ========================================================================== */
+.route-summary-card {
+  padding: 0.72rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.route-summary-trigger {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.1rem 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.route-summary-endpoints {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.route-summary-point {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.route-summary-point span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route-summary-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.route-summary-dot.origin {
+  background: var(--ok);
+}
+
+.route-summary-dot.dest {
+  background: var(--dest);
+}
+
+.route-summary-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.route-summary-edit-hint {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.route-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.suggestion-item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+}
+
+.suggestion-item.is-gps .suggestion-item-icon {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.suggestion-item.is-saved .suggestion-item-icon.home {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.suggestion-item.is-saved .suggestion-item-icon.work {
+  background: var(--transfer-soft);
+  color: var(--transfer);
+}
+
+.suggestion-item.is-saved .suggestion-item-icon.favorite {
+  background: var(--fav-soft);
+  color: var(--fav);
+}
+
+.suggestion-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.14rem 0.44rem;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.suggestion-item.is-gps .suggestion-tag {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+
+.suggestion-item.is-saved .suggestion-tag {
+  background: var(--fav-soft);
+  border-color: var(--fav-border);
+  color: var(--fav);
+}
+
+/* Moovit-style Live GPS ETA Badge (unmistakable green) */
+.live-eta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  width: fit-content;
+}
+
+.live-eta-badge .live-pulse-dot {
+  animation: busu-live-eta-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes busu-live-eta-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+.scheduled-eta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.52rem;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  width: fit-content;
+}
+
+/* Clickable Timetable Cells & Real Predicted Stop Times */
+button.time-cell {
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+button.time-cell:hover:not(.selected) {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+button.time-cell:active {
+  transform: scale(0.96);
+}
+
+.time-cell.next:not(.selected) {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+  color: var(--ok);
+  font-weight: 750;
+}
+
+button.time-cell.selected,
+.time-cell.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 800;
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.stop-schedule-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.7rem;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  margin-bottom: 0.65rem;
+  font-size: 0.78rem;
+}
+
+.stop-time-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.16rem;
+  min-width: 60px;
+  flex-shrink: 0;
+}
+
+.stop-time-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84rem;
+  font-weight: 750;
+  color: var(--accent);
+  line-height: 1.15;
+}
+
+.stop-live-eta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ok);
+  white-space: nowrap;
+}
+

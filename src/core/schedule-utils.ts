@@ -107,3 +107,31 @@ export function formatDayTypeLabel(dayType: ServiceDayType): string {
   if (dayType === 'sunday') return 'Dom';
   return 'Útil';
 }
+
+export interface StopPredictedTime {
+  stopId: number;
+  distMeters: number;
+  offsetMin: number;
+  predictedMin: number;
+  timeLabel: string;
+}
+
+/**
+ * Computes actual predicted clock times (`HH:MM`) for every stop on a pattern given a terminal departure minute.
+ */
+export function computeStopPredictedTimes(
+  pattern: TransitPattern,
+  departureMin: number,
+): StopPredictedTime[] {
+  return pattern.stops.map((ps) => {
+    const predictedMin = ((departureMin + ps.offsetMin) % 1440 + 1440) % 1440;
+    return {
+      stopId: ps.stopId,
+      distMeters: ps.distMeters,
+      offsetMin: ps.offsetMin,
+      predictedMin,
+      timeLabel: formatMinutesAsTime(predictedMin),
+    };
+  });
+}
+

@@ -12,6 +12,7 @@ const UI_FILES = [
   'src/ui/icons.ts',
   'src/ui/live-map.ts',
   'src/ui/map-picker.ts',
+  'src/ui/place-modal.ts',
 ] as const;
 
 const EMOJI_AND_DINGBAT_RE = /[\p{Extended_Pictographic}\u2600-\u27BF]/gu;

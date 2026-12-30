@@ -392,3 +392,23 @@ export async function planRouteWithRealtime(
 
   return applyRealtimeToRoute(index, query, baseline, gps);
 }
+
+/**
+ * Computes non-negative remaining minutes until `targetArrivalMin` from `nowMin` (handles midnight wrap).
+ */
+export function computeMinutesUntilArrival(targetArrivalMin: number, nowMin: number): number {
+  let diff = Math.round(targetArrivalMin - nowMin);
+  if (diff < -720) diff += 1440;
+  return Math.max(0, diff);
+}
+
+/**
+ * Formats unmistakable Moovit-style green live bus ETA text for a boarding stop.
+ */
+export function formatLiveArrivalLabel(remainingMinutes: number): string {
+  const mins = Math.max(0, Math.round(remainingMinutes));
+  if (mins <= 0) return 'Chegando agora';
+  if (mins === 1) return 'Chega em 1 min';
+  return `Chega em ${mins} min`;
+}
+

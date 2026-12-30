@@ -197,8 +197,8 @@
 - Alternativas: Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon
 - Placares: LiveBench 2.0 · Design: Claude Opus 5.5 84.5, Gemini 4 Neon 81.7, Claude Sonnet 5.5 81.3 | Reference-Based Design: Claude Opus 5.5 1843 (max), Claude Sonnet 5.5 1825 (xhigh), Gemini 4 Carbon 1807 (high) | WebDev Arena: Claude Opus 5.5 1819 (max), Claude Sonnet 5.5 1771 (xhigh), Gemini 4 Neon 1759 (xhigh)
 
-## [ ] Etapa 13: UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit
-- Situação: Não iniciada
+## [x] Etapa 13: UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit
+- Situação: Concluída
 - Depende de: etapa 11
 - Objetivo: Aprimorar fluxos em src/ui/app.ts, src/core/geocoder.ts, src/core/realtime-router.ts e src/ui/map-picker.ts: (1) solicitar permissão de GPS logo na abertura do app e manter Minha posição atual sempre como 1ª opção da Origem (pré-preenchida quando no Plano Piloto); (2) incluir Casa, Trabalho e demais lugares salvos no topo do autocomplete de Origem/Destino e ao focar campo vazio, permitindo nome/apelido livre e escolha por texto ou mapa ao salvar/editar um lugar; (3) selecionar automaticamente todo o texto ao clicar em Origem/Destino já preenchidos; (4) minimizar a caixa de busca após clicar em Buscar rotas com barra compacta clicável para expandir; (5) na tela de linha, substituir +3/+7/+12 pelo horário previsto real da próxima partida nas paradas e tornar toda a grade de horários clicável para recalcular os horários das paradas; (6) exibir claramente em verde o tempo restante do ônibus ao vivo até a parada (estilo Moovit) atualizando os contadores automaticamente no DOM sem recarregar a busca nem piscar o mapa.
 - Entrega verificável: Fluxos completos de GPS inicial, busca com apelidos salvos, cadastro de lugar com nome livre, busca recolhível, grade clicável com previsão real nas paradas e ETA ao vivo auto-atualizável validados com testes unitários.
