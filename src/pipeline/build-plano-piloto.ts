@@ -20,7 +20,7 @@ import {
   parseLocaleNumber,
   parseTimeToMinutes,
 } from '../core/semob-normalize.ts';
-import { resolvePlanoPilotoStopName } from '../core/stop-naming.ts';
+import { isMislabeledSemobStop, resolvePlanoPilotoStopName } from '../core/stop-naming.ts';
 import {
   buildPlanoPilotoQuadraSeeds,
   CURATED_PLANO_PILOTO_PLACES,
@@ -740,7 +740,13 @@ export function buildPlanoPilotoBundle(
     if (!feat || !coord) continue;
     resolvedNameByStopId.set(
       sid,
-      resolvePlanoPilotoStopName(sid, coord.lat, coord.lon, feat.properties.endereco),
+      resolvePlanoPilotoStopName(
+        sid,
+        coord.lat,
+        coord.lon,
+        feat.properties.endereco,
+        feat.properties.regiaoAdministrativa,
+      ),
     );
   }
 
@@ -881,8 +887,17 @@ export function buildPlanoPilotoBundle(
     const rawAddr = feat.properties.endereco ?? '';
     const resolvedName =
       resolvedNameByStopId.get(sid) ??
-      resolvePlanoPilotoStopName(sid, coord.lat, coord.lon, rawAddr);
-    rawAddressByStopId.set(sid, `${resolvedName} ${rawAddr}`);
+      resolvePlanoPilotoStopName(
+        sid,
+        coord.lat,
+        coord.lon,
+        rawAddr,
+        feat.properties.regiaoAdministrativa,
+      );
+    rawAddressByStopId.set(
+      sid,
+      isMislabeledSemobStop(sid) ? resolvedName : `${resolvedName} ${rawAddr}`,
+    );
     const shelter = (feat.properties.nomeAbrigo ?? '').trim();
     const stop: TransitStop = {
       id: sid,

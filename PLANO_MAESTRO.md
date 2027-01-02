@@ -32,7 +32,7 @@
 | 13 | 9 | [x] | UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 14 | 10 | [x] | Validação final da revisão, build Web/Android e release v0.2.0 | Intermediária | **Gemini 4 Hydrogen** | - |
 | 15 | 11 | [x] | Expansão do recorte geográfico e pipeline SEMOB-DF (A + Granja do Torto) | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 16 | 12 | [ ] | Nomes de paradas, lugares curados e índice de busca offline das novas regiões | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 16 | 12 | [x] | Nomes de paradas, lugares curados e índice de busca offline das novas regiões | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 17 | 13 | [ ] | Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida | Intermediária | **Claude Opus 5.5** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
 | 18 | 14 | [ ] | Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação | Simples | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 19 | 15 | [ ] | Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main) | Intermediária | **Gemini 4 Hydrogen** | - |
@@ -246,8 +246,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 16: Nomes de paradas, lugares curados e índice de busca offline das novas regiões
-- Situação: Não iniciada
+## [x] Etapa 16: Nomes de paradas, lugares curados e índice de busca offline das novas regiões
+- Situação: Concluída
 - Depende de: etapa 15
 - Objetivo: Evoluir src/core/stop-naming.ts e src/data/plano-piloto-places.ts para corrigir sistematicamente paradas sem nome, com nome genérico/repetido ou rotuladas erroneamente pela SEMOB nas 5 novas RAs e na Granja do Torto (no mesmo padrão da Etapa 10: STOP_LANDMARK_OVERRIDES, cleanRawSemobAddress, enrichGenericRoadName e projeção por eixo/quadra onde houver sequências repetidas como SHIN/SHIS/SQSW/CLSW/Cruzeiro/SIA/SAAN/EPAA/PQEAT), corrigir anomalias já identificadas (ex.: #6994 rotulada erroneamente como SHIN QI 8 estando na Asa Norte/UnB) e criar seeds curados e aliases pesquisáveis (Cruzeiro Novo/Velho, Sudoeste CLSW/SQSW, Octogonal AOS, SIG, SIA Trechos, Feira dos Importados, SAAN, Lago Norte CA/QI/Iguatemi/Hospital Sarah, Lago Sul QIs/QLs/Pontão/Ponte das Garças, Aeroporto de Brasília e Granja do Torto/PQEAT).
 - Entrega verificável: Relatório de auditoria sem paradas sem nome/repetitivas/trocadas fora de padrão, searchIndex atualizado com cobertura verificada das novas regiões e testes unitários confirmando busca offline imediata para Cruzeiro Novo, Sudoeste, Octogonal, SIG, SIA, SAAN, Lago Norte, Lago Sul, Aeroporto e Granja do Torto.

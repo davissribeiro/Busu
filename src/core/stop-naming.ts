@@ -225,13 +225,15 @@ const STOP_LANDMARK_OVERRIDES: Readonly<Record<number, string>> = {
   9011: 'Via L2/L4 Sul · Acesso Terminal Asa Sul (SQS 416)',
   9012: 'Via L2/L4 Sul · Saída Terminal Asa Sul (SQS 416)',
 
-  // UnB Campus Darcy Ribeiro stops with blank raw addresses
+  // UnB Campus Darcy Ribeiro stops with blank or mislabeled raw addresses
   6970: 'UnB · Campus Darcy Ribeiro (ICC Sul / Reitoria)',
   6971: 'UnB · Campus Darcy Ribeiro (ICC Sul / Reitoria)',
   6987: 'UnB · Via L3 Norte (SQN 406 / Gleba A)',
   6988: 'UnB · Via L3 Norte (SQN 406 / Gleba A)',
   6972: 'UnB · Via L3 Norte (SQN 408 / ICC Norte)',
   6973: 'UnB · Via L3 Norte (SQN 408 / ICC Norte)',
+  // SEMOB mislabeled #6994 as "SHIN QI 8 Conjunto 3" despite CEP 70910-900 and coords inside UnB (Asa Norte)
+  6994: 'UnB · Via L3 Norte (Campus Darcy Ribeiro / ICC)',
   7379: 'Via L3 Norte · SQN 402 / UnB Sul',
 
   // Setor Noroeste & SMU stops with blank raw addresses
@@ -251,13 +253,233 @@ const STOP_LANDMARK_OVERRIDES: Readonly<Record<number, string>> = {
   7351: 'EPAA · Setor Militar Urbano (Acesso Norte)',
   7663: 'L2 Norte, SQN 408/409 (SGAN 608)',
 
-  // Aeroporto de Brasília (EPAR — Lago Sul)
+  // Granja do Torto / PQEAT (RA Brasília — extremo norte)
+  6816: 'Granja do Torto · Entrada Sul (Av. Central)',
+  6817: 'Granja do Torto · Entrada Sul (Av. Central)',
+  6818: 'Granja do Torto · Centro / Comércio',
+  6819: 'Granja do Torto · Centro / Comércio',
+  6820: 'Granja do Torto · Parque de Exposições (PQEAT Sul)',
+  6821: 'Granja do Torto · Parque de Exposições (SR-A / PQEAT)',
+  6822: 'Granja do Torto · Parque de Exposições (PQEAT Sul)',
+  6823: 'Granja do Torto · Parque de Exposições (PQEAT Centro)',
+  6824: 'Granja do Torto · Parque de Exposições (PQEAT Centro)',
+  6825: 'Granja do Torto · Parque de Exposições (PQEAT Norte)',
+  6826: 'Granja do Torto · Parque de Exposições (PQEAT Norte)',
+  6827: 'Granja do Torto · Rua 5 (Acesso PQEAT)',
+  6828: 'Granja do Torto · Acesso Norte (DF-007)',
+  6829: 'EPIA Norte · Trevo Granja do Torto',
+  6830: 'DF-007 · Acesso Granja do Torto',
+  4377: 'EPIA Norte · Saída Norte / Torto',
+  4959: 'DF-001 · Acesso Lago Oeste / Colorado',
+
+  // Cruzeiro Velho (SRES) e Cruzeiro Novo (SHCES)
+  3035: 'Cruzeiro Velho · SRES Quadra 2/4 (Via RE 1)',
+  3036: 'Cruzeiro Velho · SRES Quadra 2/4 (Via RE 1)',
+  3034: 'Cruzeiro Velho · SRES Quadra 4/6 (Via RE 1)',
+  3039: 'Cruzeiro Velho · SRES Quadra 4/6 (Via RE 1)',
+  3040: 'Cruzeiro Velho · SRES Quadra 6/8 (Via RE 3)',
+  3037: 'Cruzeiro Velho · SRES Quadra 8/10 (Via RE 1)',
+  3038: 'Cruzeiro Velho · SRES Quadra 8/10 (Via RE 1)',
+  3033: 'Cruzeiro Velho · Centro (SRES Quadra 10)',
+  3019: 'Cruzeiro Velho · SRES Quadra 12 (Via RE 1)',
+  3018: 'Cruzeiro Novo · SHCES Quadra 101/301 (Via RE 1)',
+  3020: 'Cruzeiro Novo · SHCES Quadra 301/501 (Via RE 1)',
+  3017: 'Cruzeiro Novo · SHCES Quadra 301/501 (Via RE 1)',
+  3021: 'Cruzeiro Novo · SHCES Quadra 501/701 (Via RE 1)',
+  3016: 'Cruzeiro Novo · SHCES Quadra 901 (Via RE 1)',
+  2993: 'Cruzeiro Novo · SHCES Quadra 401/601 (Via HCE)',
+  3000: 'Cruzeiro Novo · SHCES Quadra 601/801 (Via HCE)',
+  3007: 'Cruzeiro Novo · SHCES Quadra 601/801 (Via HCE)',
+  3005: 'Cruzeiro Novo · SHCES Quadra 1001/1201 (Via HCE)',
+  3043: 'Cruzeiro Novo · SHCES Quadra 1001/1201 (Via HCE)',
+  2988: 'Cruzeiro / Sudoeste · EPCB (QRSW 8 / Cruzeiro Velho)',
+  3041: 'Cruzeiro / Sudoeste · EPCB (QRSW 6 / Cruzeiro Novo)',
+  3044: 'Cruzeiro Novo · EPCB (SHCES Quadra 301/501)',
+  2949: 'Cruzeiro Novo · Via HCE Dois (Feira do Cruzeiro / SHCES 801)',
+  2961: 'EPIA · Altura Cruzeiro Novo / SIA Norte',
+  2960: 'EPIA · Altura Cruzeiro Novo / Octogonal',
+
+  // Sudoeste, Octogonal (AOS) e SIG
+  4124: 'Sudoeste · QRSW 7/8 (Via Sudoeste)',
+  4143: 'Sudoeste · QMSW / Acesso Eixo Monumental',
+  4123: 'Sudoeste · QRSW 5/6 (Rua N)',
+  4106: 'Sudoeste / SIG · Rua A (QMSW 4)',
+  4515: 'Sudoeste / SIG · Rua A (QMSW 4)',
+  4122: 'Sudoeste · EPCB (QRSW 6)',
+  4121: 'Sudoeste · QRSW 2/3 (Rua N)',
+  4126: 'Sudoeste · 4ª Avenida (QRSW 5 / CLSW 301)',
+  4142: 'Sudoeste · 4ª Avenida (SQSW 302)',
+  4514: 'Sudoeste · 3ª Avenida (SQSW 300 / QMSW)',
+  4516: 'Sudoeste · 3ª Avenida (SQSW 300 / QMSW)',
+  4513: 'Sudoeste · 3ª Avenida (CLSW 100 / SQSW 301)',
+  4107: 'Sudoeste · Rua C (CLSW 100 / SQSW 300)',
+  3496: 'Sudoeste · 1ª Avenida (QMSW / SIG)',
+  4108: 'Sudoeste · 1ª Avenida (QMSW / SIG)',
+  3494: 'Sudoeste · 1ª Avenida (SQSW 300 Bloco O/P)',
+  3495: 'Sudoeste · 1ª Avenida (SQSW 300 / CLSW 100)',
+  3492: 'Sudoeste · 1ª Avenida (CLSW 101 / SQSW 101)',
+  3493: 'Sudoeste · 1ª Avenida (CLSW 101 / SQSW 101)',
+  3490: 'Sudoeste · 1ª Avenida (CLSW 102/302)',
+  3491: 'Sudoeste · 1ª Avenida (CLSW 102/302)',
+  3488: 'Sudoeste · 1ª Avenida (CLSW 303 / SQSW 103)',
+  3487: 'Sudoeste · 1ª Avenida (CLSW 304 / SQSW 104)',
+  3486: 'Sudoeste · 1ª Avenida (CLSW 304 / SQSW 104)',
+  4519: 'Sudoeste · 1ª Avenida (SQSW 105 / CLSW 105)',
+  4520: 'Sudoeste · 1ª Avenida (SQSW 105 / CLSW 105)',
+  4111: 'Cruzeiro / Sudoeste · EPCB (Administração / CLSW 504)',
+  4110: 'Cruzeiro / Sudoeste · EPCB (Terminal do Cruzeiro)',
+  4139: 'Sudoeste · CLSW 504 (Próximo ao Terminal Cruzeiro)',
+  4140: 'Sudoeste · CLSW 504 (Próximo ao Terminal Cruzeiro)',
+  4109: 'Sudoeste · EPCB (SQSW 304 / 305)',
+  3459: 'EPIG · Acesso Parque da Cidade / SIG',
+  3478: 'EPIG · SIG Quadra 1/2 (Parque da Cidade)',
+  3479: 'EPIG · SIG Quadra 1/2 (Parque da Cidade)',
+  3480: 'SIG Quadra 8 · Acesso Sudoeste',
+  3481: 'SIG Quadra 8 · Acesso Sudoeste',
+  3482: 'EPIG · Altura CLSW 101 / Parque da Cidade',
+  3483: 'EPIG · Altura SQSW 103 / Parque da Cidade',
+  3485: 'EPIG · ICMBio / Altura SQSW 104',
+  4518: 'EPIG · Altura SQSW 105 / Octogonal',
+  9032: 'EPIG · Acesso Octogonal / Sudoeste',
+  9040: 'EPIG · Acesso Octogonal / Sudoeste',
+  4522: 'Octogonal · Via HCE Dois (Terraço Shopping / AOS 2/8)',
+  5016: 'Octogonal · AOS 1/4 (Via HCE Um)',
+  5027: 'Octogonal · AOS 4/5 (Via HCE Um)',
+  5017: 'Octogonal · AOS 4/5 (Via HCE Um)',
+  5026: 'Octogonal · AOS 6 (Via HCE Um / EPIG)',
+  5025: 'Octogonal · AOS 6 (Via HCE Um / EPIG)',
+  5024: 'Octogonal · AOS 6/7 (Via HCE Um Oeste)',
+  5020: 'Octogonal · AOS 7/8 (Via HCE Um / Acesso EPIA)',
+  5023: 'Octogonal · AOS 7/8 (Via HCE Um / Acesso EPIA)',
+  4972: 'Octogonal · Acesso EPIA / AOS 7',
+  5021: 'Octogonal · AOS 8 (Via HCE Um / Terraço Shopping)',
+
+  // Lago Norte (CA, Iguatemi, Península Norte, Hospital Sarah, Colorado)
+  2284: 'Lago Norte · CA 05 (Centro de Atividades)',
+  2285: 'Lago Norte · CA 07 (Próximo ao Iguatemi)',
+  2286: 'Lago Norte · CA 01 / Shopping Iguatemi',
+  2281: 'Lago Norte · Shopping Iguatemi (EPPR / CA)',
+  2277: 'Lago Norte · Entrada Península (CA 01 / Iguatemi)',
+  2672: 'Lago Norte · Ponte do Bragueto / SHIN QI 2',
+  2301: 'Lago Norte · Ponte do Bragueto / SHIN QI 2',
+  2303: 'Lago Norte · Ponte do Bragueto / SHIN QI 2',
+  2304: 'Lago Norte · SHIN QI 2 Conjunto 3',
+  2266: 'Lago Norte · EPPN (SHIN QI 1 / QI 2)',
+  2267: 'Lago Norte · EPPN (SHIN QI 2 / CA)',
+  8960: 'Lago Norte · EPPN (SHIN QI 2 / CA)',
+  2268: 'Lago Norte · EPPN (SHIN QI 3 / QI 4)',
+  2269: 'Lago Norte · EPPN (SHIN QI 3 / QI 4)',
+  8959: 'Lago Norte · EPPN (SHIN QI 5 / QI 6)',
+  2270: 'Lago Norte · EPPN (SHIN QI 5 / QI 6)',
+  8958: 'Lago Norte · EPPN (SHIN QI 7 / QI 8)',
+  2271: 'Lago Norte · EPPN (SHIN QI 7 / QI 8)',
+  8957: 'Lago Norte · EPPN (SHIN QI 8 / QI 9)',
+  2272: 'Lago Norte · EPPN (SHIN QI 8 / QI 9)',
+  8956: 'Lago Norte · EPPN (SHIN QI 9 / QI 10)',
+  2273: 'Lago Norte · EPPN (SHIN QI 9 / QI 10)',
+  8955: 'Lago Norte · EPPN (SHIN QI 10 / QI 11)',
+  8953: 'Lago Norte · EPPN (SHIN QI 11 / QI 12)',
+  9025: 'Lago Norte · EPPN (SHIN QI 11 / QI 12)',
+  8952: 'Lago Norte · EPPN (SHIN QI 12 / QI 13)',
+  2274: 'Lago Norte · EPPN (SHIN QI 12 / QI 13)',
+  2276: 'Lago Norte · EPPN (SHIN QI 12 / QI 13)',
+  8949: 'Lago Norte · EPPN (SHIN QI 13 / QI 14)',
+  9026: 'Lago Norte · EPPN (SHIN QI 14 / QI 15)',
+  9027: 'Lago Norte · EPPN (SHIN QI 14 / QI 15)',
+  8944: 'Lago Norte · EPPN (SHIN QI 15 / QI 16)',
+  2275: 'Lago Norte · EPPN (SHIN QI 16 / Acesso Sarah)',
+  8946: 'Hospital Sarah Lago Norte (Península Norte)',
+  8947: 'Hospital Sarah Lago Norte (Península Norte)',
+  2666: 'Lago Norte · EPPR (Acesso Taquari)',
+  2621: 'Lago Norte · EPPR (Acesso Barragem do Paranoá)',
+  2675: 'Lago Norte · DF-007 / Trevo do Torto',
+  4421: 'Lago Norte · Balão do Colorado (DF-150 / DF-001)',
+  4415: 'EPIA Norte · Balão do Colorado',
+  4414: 'EPIA Norte · Trevo do Colorado',
+  4410: 'EPIA Norte · Saída Norte / Lago Norte',
+  5544: 'DF-001 · Lago Norte / Acesso Colorado',
+  5539: 'DF-001 · Lago Norte / Taquari Norte',
+
+  // Aeroporto de Brasília (EPAR — Lago Sul) e pontos-chave do Lago Sul
   7969: 'EPAR · Aeroporto (Acesso / Posto)',
   7970: 'EPAR · Aeroporto (Estacionamento / Balão)',
   7972: 'EPAR · Aeroporto (Saída Norte / Hangares)',
   7973: 'EPAR · Aeroporto (Saída / Viaduto)',
   7974: 'EPAR · Aeroporto (Retorno / Eixo Sul)',
+  7983: 'Lago Sul · Shopping Gilberto Salomão (SHIS QI 5)',
+
+  // SIA, SAAN, STRC e SOF Sul (anomalias de CEP/RA e pontos sem descrição)
+  6639: 'EPIA Norte · Acesso SAAN / Posto',
+  // SEMOB mislabeled SAAN stops (CEP 70632-*) as "SOF SUL Quadra 3/5"
+  6831: 'SAAN · Quadra 3 Norte (Acesso EPIA)',
+  7460: 'SAAN · Quadra 3 Centro',
+  2674: 'SAAN · Quadra 3 Sul',
+  2668: 'SAAN · Quadra 3 Sul (Acesso EPIA)',
+  // Unnamed SAAN stops (CEP 70632-100 / 70632-300)
+  6650: 'SAAN · Quadra 1 Norte (Terminal SAAN)',
+  6642: 'SAAN · Quadra 3 Norte',
+  6847: 'SAAN · Quadra 1 (Terminal SAAN)',
+  7247: 'SAAN · Quadra 1/2 Norte',
+  6653: 'SAAN · Quadra 1/2 (Centro)',
+  6645: 'SAAN · Quadra 2/3 (Centro)',
+  7470: 'SAAN · Quadra 3 (Centro)',
+  7257: 'SAAN · Quadra 2/3 (Centro)',
+  6654: 'SAAN · Quadra 2 (Meio)',
+  6664: 'SAAN · Quadra 1 (Meio)',
+  2677: 'SAAN · Quadra 3 (Meio)',
+  6626: 'SAAN · Quadra 2 (Meio)',
+  6659: 'SAAN · Quadra 1 (Sul)',
+  7250: 'SAAN · Quadra 2 (Sul)',
+  6655: 'SAAN · Quadra 2 (Sul)',
+  6646: 'SAAN · Quadra 2/3 (Sul)',
+  6658: 'SAAN · Quadra 1 (Sul)',
+  6656: 'SAAN · Quadra 2 (Acesso Sul)',
+  7260: 'SAAN · Quadra 2/3 (Acesso Sul)',
+  6629: 'SAAN · Quadra 2 (Entrada Sul)',
+  6657: 'SAAN · Quadra 1 (Entrada Sul)',
+  // SIA Norte / Setor de Cargas (Rua L — CEP 70631-035)
+  6612: 'SIA Norte · Rua L / Setor de Cargas (Norte)',
+  6616: 'SIA Norte · Rua L / Setor de Cargas (Norte)',
+  6615: 'SIA Norte · Rua L / Setor de Cargas (Centro)',
+  6614: 'SIA Norte · Rua L / Setor de Cargas (Centro)',
+  6613: 'SIA Norte · Rua L / Setor de Cargas (Sul)',
+  // SIA Trechos 1–4 / Feira dos Importados sem endereço na SEMOB
+  3235: 'SIA · Trecho 1 / Acesso EPIA (Travessa 8)',
+  3236: 'SIA · Trecho 1 / Travessa 8',
+  3238: 'SIA · Trecho 2 / Travessa 6',
+  3239: 'SIA · Trecho 3 / Feira dos Importados',
+  // SOF Sul / SIA Sul / SGCV (mislabeled "IA SP" or bare "Guará" inside RA SIA)
+  1346: 'SIA Sul · Acesso EPTG / SOF Sul (Norte)',
+  1355: 'SIA Sul · Acesso SOF Sul (Centro)',
+  1356: 'SIA Sul · Secretaria de Educação (SOF Sul)',
+  1357: 'SIA Sul · Acesso SOF Sul (Sul)',
+  1368: 'SOF Sul · Quadra 1/2',
+  1369: 'SOF Sul · Quadra 1/2',
+  1370: 'SOF Sul · Quadra 3/4',
+  1371: 'SOF Sul · Quadra 3/4',
+  1372: 'SOF Sul · Quadra 5/6',
+  1373: 'SOF Sul · Quadra 5/6',
+  1445: 'SOF Sul · Quadra 7/8 (Acesso ParkShopping)',
+  1449: 'SOF Sul · Quadra 7/8 (Acesso ParkShopping)',
+  1456: 'EPIA Sul · Acesso SOF Sul / ParkShopping',
+  1480: 'EPIA Sul · Altura SOF Sul / SGCV',
+  1484: 'EPIA Sul · Altura SIA / Octogonal',
 };
+
+/**
+ * Stop IDs whose raw SEMOB `endereco` carries a wrong region/neighborhood name
+ * (e.g. #6994 labeled "SHIN QI 8" while inside UnB/Asa Norte; SAAN stops labeled "SOF SUL";
+ * SIA stops labeled "Guará"). Excluded from raw-address search token concatenation.
+ */
+const MISLABELED_SEMOB_STOP_IDS = new Set<number>([
+  6994, // UnB mislabeled as SHIN QI 8
+  6831, 7460, 2674, 2668, // SAAN mislabeled as SOF SUL
+  1368, 1369, 1370, 1371, 1372, 1373, 1445, 1449, 1456, 1480, 1451, 1448, // SIA/SOF Sul labeled as Guará
+]);
+
+export function isMislabeledSemobStop(codParada: number): boolean {
+  return MISLABELED_SEMOB_STOP_IDS.has(codParada);
+}
 
 function projectOntoCorridor(
   lat: number,
@@ -331,9 +553,74 @@ function cleanRawSemobAddress(rawAddress: string | null | undefined): string {
   return uniqueParts.join(', ');
 }
 
-function enrichGenericRoadName(cleaned: string, lat: number, lon: number): string {
-  // Disambiguate generic highway names using nearby Asa Norte / Asa Sul band coordinates
+function resolveEpdbLagoSulName(lat: number, lon: number): string {
+  if (lon < -47.926) return 'Lago Sul · EPDB (Acesso Aeroporto / QI 1)';
+  if (lon < -47.9205) return 'Lago Sul · EPDB (SHIS QI 1 / QI 3)';
+  if (lon < -47.914) return 'Lago Sul · EPDB (SHIS QI 3)';
+  if (lon < -47.905) return 'Lago Sul · EPDB (SHIS QI 3 / QI 5)';
+  if (lon < -47.898) return 'Lago Sul · EPDB (SHIS QI 5 / Gilberto Salomão)';
+  if (lon < -47.887) return 'Lago Sul · EPDB (SHIS QI 7 / Ponte das Garças)';
+  if (lon < -47.879) return 'Lago Sul · EPDB (SHIS QI 7 / QI 9)';
+  if (lat > -15.833 && lon < -47.872) return 'Lago Sul · EPDB (SHIS QI 9 / Acesso Pontão)';
+  if (lat > -15.836 && lon < -47.866) return 'Lago Sul · EPDB (SHIS QI 9 / QI 11)';
+  if (lat > -15.842 && lon < -47.866) return 'Lago Sul · EPDB (SHIS QI 11 / Hospital Brasília)';
+  if (lat > -15.848 && lon < -47.866) return 'Lago Sul · EPDB (SHIS QI 13 / Adm. Lago Sul)';
+  if (lat > -15.854 && lon < -47.866) return 'Lago Sul · EPDB (SHIS QI 15)';
+  if (lon < -47.864) return 'Lago Sul · EPDB (SHIS QI 17)';
+  if (lat < -15.854 && lon < -47.855) return 'Lago Sul · EPDB (SHIS QI 19)';
+  if (lat < -15.848 && lon < -47.854) return 'Lago Sul · EPDB (SHIS QI 21)';
+  if (lon < -47.853) return 'Lago Sul · EPDB (SHIS QI 21 / Acesso Ponte JK)';
+  if (lon < -47.848) return 'Lago Sul · EPDB (SHIS QI 23 / Ponte JK)';
+  if (lon < -47.844) return 'Lago Sul · EPDB (SHIS QI 23 / QI 25)';
+  if (lon < -47.839) return 'Lago Sul · EPDB (SHIS QI 25)';
+  if (lon < -47.835) return 'Lago Sul · EPDB (SHIS QI 25 / QI 27)';
+  if (lon < -47.831) return 'Lago Sul · EPDB (SHIS QI 27)';
+  if (lon < -47.825) return 'Lago Sul · EPDB (SHIS QI 27 / QI 29)';
+  if (lon < -47.816) return 'Lago Sul · EPDB (SHIS QI 28 / QI 29)';
+  if (lon < -47.808) return 'Lago Sul · EPDB (Acesso Jardim Botânico / QI 29)';
+  if (lat < -15.822) return 'Lago Sul · EPDB (SHIS QL 26)';
+  if (lat < -15.815) return 'Lago Sul · EPDB (SHIS QL 28)';
+  if (lat < -15.811) return 'Lago Sul · EPDB (Barragem do Paranoá Sul)';
+  return 'Lago Sul · EPDB (Acesso Barragem do Paranoá)';
+}
+
+function resolveEpprLagoNorteName(lat: number, lon: number): string {
+  if (lon < -47.875) return 'Lago Norte · EPPR (Varjão / CA)';
+  if (lon < -47.864) return 'Lago Norte · EPPR (Entrada Taquari)';
+  if (lon < -47.855) return 'Lago Norte · EPPR (Taquari Trecho 1)';
+  if (lon < -47.848) return 'Lago Norte · EPPR (Taquari Trecho 2)';
+  if (lon < -47.842) return 'Lago Norte · EPPR (Acesso MI / Taquari)';
+  if (lon < -47.838) return 'Lago Norte · EPPR (Mansões do Lago / MI)';
+  if (lon < -47.834) return 'Lago Norte · EPPR (MI Trecho 2)';
+  if (lon < -47.828) return 'Lago Norte · EPPR (MI / SMLN)';
+  if (lon < -47.821) return 'Lago Norte · EPPR (SMLN / Acesso Paranoá)';
+  if (lon < -47.816) return 'Lago Norte · EPPR (Mirante do Lago)';
+  if (lat < -15.782) return 'Lago Norte · EPPR (Ponte / Barragem Paranoá)';
+  if (lon > -47.795) return 'Lago Norte · EPPR (Saída Barragem Paranoá)';
+  if (lat < -15.774) return 'Lago Norte · EPPR (Barragem do Paranoá Norte)';
+  if (lat < -15.766) return 'Lago Norte · EPPR (Acesso Barragem / Paranoá)';
+  if (lat < -15.758) return 'Lago Norte · EPPR (Descida Paranoá)';
+  return 'Lago Norte · EPPR (SMLN / Mirante)';
+}
+
+function resolveSiaTrechoSector(lon: number): string {
+  if (lon > -47.9545) return 'Leste / EPIA';
+  if (lon > -47.9595) return 'Centro / Feira dos Importados';
+  if (lon > -47.9645) return 'Centro-Oeste';
+  return 'Oeste / STRC';
+}
+
+function enrichGenericRoadName(
+  cleaned: string,
+  lat: number,
+  lon: number,
+  raUpper?: string,
+): string {
+  // Disambiguate generic parkways & repeated arterial names by real coordinates
   if (/^Estrada Parque Abastecimento e Armazenagem$/i.test(cleaned)) {
+    if (lon < -47.945) {
+      return lon < -47.96 ? 'EPAA · SIA / Acesso STRC Oeste' : 'EPAA · SIA / Acesso Setor de Cargas';
+    }
     const band = Math.max(2, Math.min(16, Math.round(2 + (lat - -15.783) / 0.0031)));
     return `EPAA · Altura ${700 + band} Norte / SIA`;
   }
@@ -341,6 +628,14 @@ function enrichGenericRoadName(cleaned: string, lat: number, lon: number): strin
     return lat < -15.825 ? 'Setor Policial Sul · Acesso Terminal Asa Sul' : 'Setor Policial Sul (ESPM)';
   }
   if (/^Estrada Parque Ind[úu]stria e Abastecimento$/i.test(cleaned)) {
+    if (lat < -15.785) {
+      return lat < -15.81
+        ? 'EPIA Sul · Altura SIA / SOF Sul'
+        : 'EPIA · Altura Cruzeiro / SIA';
+    }
+    if (lat > -15.71) {
+      return 'EPIA Norte · Saída Norte / Colorado';
+    }
     const band = Math.max(2, Math.min(16, Math.round(2 + (lat - -15.783) / 0.0031)));
     return `EPIA Norte · Altura ${band}00 Norte`;
   }
@@ -354,6 +649,78 @@ function enrichGenericRoadName(cleaned: string, lat: number, lon: number): strin
     }
     return 'Av. das Nações Sul · Vila Telebrasília';
   }
+  if (/^Estrada Parque Dom Bosco$/i.test(cleaned)) {
+    return resolveEpdbLagoSulName(lat, lon);
+  }
+  if (/^Estrada Parque Cabe[çc]a do Veado,\s*SMDB Conjunto\s*(\d+)$/i.test(cleaned)) {
+    const conj = cleaned.match(/Conjunto\s*(\d+)/i)?.[1] ?? '';
+    if (conj === '21') {
+      if (lon < -47.83) return 'Lago Sul · EPCV (SMDB Conj. 21 Oeste)';
+      if (lon < -47.826) return 'Lago Sul · EPCV (SMDB Conj. 21 Centro)';
+      return 'Lago Sul · EPCV (SMDB Conj. 21 / DF-001)';
+    }
+    if (conj === '19') {
+      return lat < -15.849
+        ? 'Lago Sul · EPCV (SMDB Conj. 19 Sul)'
+        : 'Lago Sul · EPCV (SMDB Conj. 19 Norte)';
+    }
+    return `Lago Sul · EPCV (SMDB Conj. ${conj})`;
+  }
+  if (/^Estrada Parque Pen[íi]nsula Norte$/i.test(cleaned)) {
+    const qi = Math.max(1, Math.min(16, Math.round(1 + ((lon - -47.892) / 0.059) * 15)));
+    return `Lago Norte · EPPN (SHIN QI ${qi})`;
+  }
+  if (/^Estrada Parque Parano[áa]$/i.test(cleaned)) {
+    return resolveEpprLagoNorteName(lat, lon);
+  }
+  if (/^Estrada Parque Torto$/i.test(cleaned)) {
+    if (lat < -15.723) return 'Lago Norte · Estrada Parque Torto (Sul / Bragueto)';
+    if (lat < -15.719) return 'Lago Norte · Estrada Parque Torto (Centro)';
+    return 'Lago Norte · Estrada Parque Torto (Acesso Granja do Torto)';
+  }
+  if (/^Estrada Parque Contorno$/i.test(cleaned)) {
+    if (lat > -15.75) {
+      if (lon < -47.828) return 'DF-001 · Lago Norte / Acesso Colorado';
+      if (lon < -47.821) return 'DF-001 · Lago Norte / Taquari Norte';
+      if (lon < -47.816) return 'DF-001 · Lago Norte / Taquari Centro';
+      return 'DF-001 · Lago Norte / Acesso Paranoá';
+    }
+    if (lat > -15.82) return 'DF-001 · Barragem do Paranoá / Lago Sul';
+    if (lat > -15.854) return 'DF-001 · Lago Sul / Acesso Jardim Botânico Norte';
+    if (lat > -15.862) return 'DF-001 · Lago Sul / Jardim Botânico (QI 29)';
+    if (lat > -15.868) return 'DF-001 · Lago Sul / SMDB (Norte)';
+    if (lat > -15.871) return 'DF-001 · Lago Sul / SMDB (Centro)';
+    if (lat > -15.877) return 'DF-001 · Lago Sul / SMDB (Sul)';
+    return 'DF-001 · Lago Sul / Acesso São Sebastião';
+  }
+  if (/^Estrada Parque Ceil[âa]ndia$/i.test(cleaned)) {
+    return lon > -47.96
+      ? 'Via Estrutural (EPCL) · Acesso SIA / Cruzeiro'
+      : 'Via Estrutural (EPCL) · Altura STRC / SIA';
+  }
+  if (/^SIA Trecho\s*(\d+)$/i.test(cleaned)) {
+    const trecho = cleaned.match(/(\d+)/)?.[1] ?? '';
+    return `SIA · Trecho ${trecho} (${resolveSiaTrechoSector(lon)})`;
+  }
+  if (/^Via 1A 4$/i.test(cleaned)) {
+    return `SIA · Via 1A-4 / Trecho 17 (${resolveSiaTrechoSector(lon)})`;
+  }
+  if (/^SAAN Quadra\s*(\d+)$/i.test(cleaned)) {
+    const q = cleaned.match(/(\d+)/)?.[1] ?? '';
+    const band = lat > -15.76 ? 'Norte' : lat > -15.765 ? 'Centro' : 'Sul';
+    return `SAAN · Quadra ${q} (${band})`;
+  }
+  if (/^STRC Trecho\s*(\d+)\s*Conjunto\s*([A-Z])$/i.test(cleaned)) {
+    const m = cleaned.match(/Trecho\s*(\d+)\s*Conjunto\s*([A-Z])/i);
+    if (m) {
+      const side = lon < -47.986 ? 'Oeste' : lon < -47.982 ? 'Centro' : 'Leste';
+      return `STRC · Trecho ${m[1]} Conj. ${m[2]} (${side})`;
+    }
+  }
+  if (/^Travessa\s*(\d+)$/i.test(cleaned) && raUpper === 'SIA') {
+    const num = cleaned.match(/(\d+)/)?.[1] ?? '';
+    return `SIA · Trecho 1/2 (Travessa ${num})`;
+  }
   if (/^Avenida Duque de Caxias$/i.test(cleaned)) {
     return 'Setor Militar Urbano · Av. Duque de Caxias';
   }
@@ -361,21 +728,26 @@ function enrichGenericRoadName(cleaned: string, lat: number, lon: number): strin
     const nwBand = Math.max(2, Math.min(15, Math.round(2 + (lat - -15.774) / 0.0028)));
     return `Setor Noroeste · Via W7 (SQNW ${100 + nwBand})`;
   }
+  if (/^SGCV Quadra 15 Conjunto A,\s*Guar[áa]$/i.test(cleaned)) {
+    return 'SIA / SGCV · Quadra 15 (Acesso ParkShopping)';
+  }
   return cleaned;
 }
 
 /**
- * Resolves an accurate, non-repetitive, human-friendly display name for a Plano Piloto stop:
- * 1. Applies curated landmark/ministry overrides for Esplanada (N1/S1), Eixo Monumental, SAUN/SAUS, UnB, SHLS, Noroeste.
+ * Resolves an accurate, non-repetitive, human-friendly display name for a stop in Busu's coverage area:
+ * 1. Applies curated landmark/ministry overrides and SEMOB bug fixes (Esplanada N1/S1, Eixo Monumental,
+ *    UnB #6994, Granja do Torto, Cruzeiro, Sudoeste/Octogonal/SIG, Lago Norte, Lago Sul/Aeroporto, SIA/SAAN/SOF Sul).
  * 2. Applies geometric projection onto Lúcio Costa's 8 superquadra corridors (W3, Eixo W, Eixo L, L2 Norte/Sul)
  *    so mislabeled SEMOB sequences (e.g. 6 stops in a row named "SQN 408" or 10 named "SQS 212") get their true quadra.
- * 3. Cleans raw SEMOB addresses and disambiguates generic parkway names by geographic band.
+ * 3. Cleans raw SEMOB addresses and disambiguates generic parkway/sector names by geographic band.
  */
 export function resolvePlanoPilotoStopName(
   codParada: number,
   lat: number,
   lon: number,
   rawAddress: string | null | undefined,
+  regiaoAdministrativa?: string | null,
 ): string {
   const override = STOP_LANDMARK_OVERRIDES[codParada];
   if (override) {
@@ -398,10 +770,18 @@ export function resolvePlanoPilotoStopName(
     return note ? `${base} (${note})` : base;
   }
 
+  const raUpper = (regiaoAdministrativa ?? '').trim().toUpperCase();
   const cleaned = cleanRawSemobAddress(rawAddress);
   if (!cleaned) {
+    if (raUpper === 'SIA') {
+      return lat > -15.775 ? 'SAAN · Acesso Interno' : 'SIA · Acesso Interno';
+    }
+    if (raUpper === 'LAGO NORTE') return 'Lago Norte · Acesso Local';
+    if (raUpper === 'LAGO SUL') return 'Lago Sul · Acesso Local';
+    if (raUpper === 'CRUZEIRO') return 'Cruzeiro · Acesso Local';
+    if (raUpper === 'SUDOESTE/OCTOGONAL') return 'Sudoeste / Octogonal · Acesso Local';
     return `Parada ${codParada}`;
   }
 
-  return enrichGenericRoadName(cleaned, lat, lon);
+  return enrichGenericRoadName(cleaned, lat, lon, raUpper);
 }

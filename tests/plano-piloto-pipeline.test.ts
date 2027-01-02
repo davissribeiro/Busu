@@ -324,4 +324,70 @@ describe('Generated Plano Piloto transit bundle (real SEMOB-DF data)', () => {
     expect(stopById.has(2285)).toBe(true);
     expect(stopById.has(6612)).toBe(true);
   });
+
+  it('Etapa 16: eliminates unnamed/mislabeled stops across all 6 RAs and resolves all expanded regions offline', () => {
+    const stopById = new Map(bundle.stops.map((s) => [s.id, s]));
+
+    // 1. Zero unnamed ("Parada XXXX"), CEP-only, or overly cryptic (<= 5 chars) stops across the entire graph
+    const unnamedOrCryptic = bundle.stops.filter(
+      (s) => /^Parada \d+$/.test(s.name) || s.name.length <= 5 || /^CEP/i.test(s.name),
+    );
+    expect(unnamedOrCryptic).toEqual([]);
+
+    // 2. Known SEMOB mislabels fixed and kept clean in search tokens
+    expect(stopById.get(6994)?.name).toContain('UnB');
+    expect(stopById.get(6994)?.name).not.toMatch(/\bSHIN\b/i);
+    const entry6994 = bundle.searchIndex.find((e) => e.id === 'stop:6994');
+    expect(entry6994?.tokens).not.toContain('shin');
+
+    expect(stopById.get(6831)?.name).toContain('SAAN');
+    expect(stopById.get(6831)?.name).not.toMatch(/SOF\s*SUL/i);
+
+    const siaNamedGuara = bundle.stops.filter(
+      (s) => s.ra === 'SIA' && /\bguar[áa]\b/i.test(s.name),
+    );
+    expect(siaNamedGuara).toEqual([]);
+
+    const epiaNorteSouthOfEixo = bundle.stops.filter(
+      (s) => /EPIA Norte/i.test(s.name) && s.lat < -15.785,
+    );
+    expect(epiaNorteSouthOfEixo).toEqual([]);
+
+    // 3. Immediate offline search hits for all expanded regions and key landmarks
+    const expectedQueries: Array<[string, string]> = [
+      ['Cruzeiro Novo', 'place:cruzeiro-novo'],
+      ['Cruzeiro Velho', 'place:cruzeiro-velho'],
+      ['Terminal do Cruzeiro', 'place:terminal-cruzeiro'],
+      ['Sudoeste', 'place:sudoeste-primeira-avenida'],
+      ['CLSW 504', 'place:sudoeste-economico'],
+      ['Octogonal', 'place:octogonal-aos'],
+      ['Terraco Shopping', 'place:terraco-shopping'],
+      ['SIG', 'place:sig-industrias-graficas'],
+      ['SIA', 'place:sia-trechos'],
+      ['Feira dos Importados', 'place:feira-dos-importados'],
+      ['SAAN', 'place:saan-quadras'],
+      ['SOF Sul', 'place:sof-sul-sia'],
+      ['STRC', 'place:strc-cargas'],
+      ['Lago Norte', 'place:lago-norte-peninsula'],
+      ['Iguatemi', 'place:shopping-iguatemi-lago-norte'],
+      ['Hospital Sarah Lago Norte', 'place:hospital-sarah-lago-norte'],
+      ['Lago Sul', 'place:lago-sul-ponte-jk'],
+      ['Aeroporto', 'place:aeroporto-brasilia'],
+      ['Pontao do Lago Sul', 'place:pontao-lago-sul'],
+      ['Gilberto Salomao', 'place:shopping-gilberto-salomao'],
+      ['Granja do Torto', 'place:granja-do-torto'],
+      ['PQEAT', 'place:parque-exposicoes-granja-torto'],
+    ];
+
+    for (const [query, expectedId] of expectedQueries) {
+      const hits = searchOfflineIndex(bundle.searchIndex, query, { limit: 3 });
+      expect(hits[0]?.id, `Query "${query}" should rank ${expectedId} first`).toBe(expectedId);
+      expect(hits[0]?.stopIds?.length ?? 0).toBeGreaterThan(0);
+    }
+
+    // Searching SHIN QI 8 resolves to real Lago Norte stops (not mislabeled #6994 at UnB)
+    const shin8 = searchOfflineIndex(bundle.searchIndex, 'SHIN QI 8', { limit: 3 });
+    expect(shin8.length).toBeGreaterThan(0);
+    expect(shin8[0]?.stopIds).not.toContain(6994);
+  });
 });
