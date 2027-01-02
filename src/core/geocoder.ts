@@ -259,7 +259,7 @@ async function fetchOnlinePhoton(
     out.push({
       id: `photon:${props.osm_id ?? `${lat.toFixed(5)},${lon.toFixed(5)}`}`,
       label: props.name || primary,
-      subtitle: subtitleParts.join(' · ') || 'Plano Piloto',
+      subtitle: subtitleParts.join(' · ') || 'Brasília',
       lat: Math.round(lat * 100_000) / 100_000,
       lon: Math.round(lon * 100_000) / 100_000,
     });
@@ -302,7 +302,7 @@ async function fetchOnlineNominatim(
     out.push({
       id: `nominatim:${item.place_id ?? `${lat.toFixed(5)},${lon.toFixed(5)}`}`,
       label,
-      subtitle: subtitle || 'Plano Piloto',
+      subtitle: subtitle || 'Brasília',
       lat: Math.round(lat * 100_000) / 100_000,
       lon: Math.round(lon * 100_000) / 100_000,
     });
@@ -449,7 +449,7 @@ export async function resolveMapPoint(
     nearestEntry?.subtitle ??
     (nearestStop
       ? `Parada mais próxima a ${nearestStop.walkMeters} m`
-      : 'Fora do alcance de caminhada no Plano Piloto');
+      : 'Fora do alcance de caminhada na área coberta');
 
   if (options.allowOnlineReverse && !nearestEntry) {
     const fetchImpl = options.fetchImpl ?? globalThis.fetch;

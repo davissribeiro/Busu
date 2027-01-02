@@ -95,14 +95,19 @@ function createMemoryCacheStorage(initial: Record<string, Record<string, string>
   return { cacheStorage, stores };
 }
 
-describe('Service Worker & Cache invalidation (v0.2.1)', () => {
-  it('public/sw.js deletes busu-transit-v1, bumps cache to v4, and uses network-first for /data/*.json', () => {
+describe('Service Worker & Cache invalidation (v0.3.0)', () => {
+  it('public/sw.js deletes legacy v1/v2 caches, bumps to shell-v5 / transit-v3, and uses network-first for /data/*.json', () => {
     const sw = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf-8');
 
+    expect(CURRENT_SHELL_CACHE_NAME).toBe('busu-shell-v5');
+    expect(TRANSIT_CACHE_NAME).toBe('busu-transit-v3');
+    expect(BUNDLE_CACHE_VERSION).toBe('3');
     expect(sw).toContain(`const CACHE_NAME = '${CURRENT_SHELL_CACHE_NAME}'`);
     expect(sw).toContain(`const TRANSIT_CACHE_NAME = '${TRANSIT_CACHE_NAME}'`);
     expect(sw).not.toContain('busu-transit-v1');
+    expect(sw).not.toContain('busu-transit-v2');
     expect(sw).not.toContain('busu-shell-v3');
+    expect(sw).not.toContain('busu-shell-v4');
     expect(sw).toContain("url.pathname.includes('/data/') && url.pathname.endsWith('.json')");
     expect(sw).toContain("fetch(req.url, { cache: 'no-cache' })");
     expect(sw).not.toMatch(/caches\.match\s*\(\s*req\s*\)/);
@@ -118,29 +123,32 @@ describe('Service Worker & Cache invalidation (v0.2.1)', () => {
     expect(mainSrc).toContain('loadTransitBundle({ isNative })');
   });
 
-  it('cleanupLegacyTransitCaches deletes busu-transit-v1 and detects pre-v4 shell caches', async () => {
+  it('cleanupLegacyTransitCaches deletes busu-transit-v1 and busu-transit-v2 and detects pre-v5 shell caches', async () => {
     const { cacheStorage, stores } = createMemoryCacheStorage({
       'busu-transit-v1': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(307)) },
-      'busu-shell-v3': { './': '<html></html>' },
-      [TRANSIT_CACHE_NAME]: { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
+      'busu-transit-v2': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
+      'busu-shell-v4': { './': '<html></html>' },
+      [TRANSIT_CACHE_NAME]: { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(758)) },
     });
 
     const detected = await cleanupLegacyTransitCaches(cacheStorage);
     expect(detected).toBe(true);
     expect(stores.has('busu-transit-v1')).toBe(false);
+    expect(stores.has('busu-transit-v2')).toBe(false);
     expect(stores.has(TRANSIT_CACHE_NAME)).toBe(true);
     // On Web, sw.js cleans up old shell caches; loader leaves shell cache deletion to SW unless native
-    expect(stores.has('busu-shell-v3')).toBe(true);
+    expect(stores.has('busu-shell-v4')).toBe(true);
   });
 
-  it('on native Android, purges all old caches and fetches with ?v= and no-store without re-caching', async () => {
+  it('on native Android, purges all old caches and fetches with ?v=3 and no-store without re-caching', async () => {
     const { cacheStorage, stores } = createMemoryCacheStorage({
       'busu-transit-v1': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(307)) },
-      'busu-shell-v3': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(307)) },
-      [TRANSIT_CACHE_NAME]: { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(307)) },
+      'busu-transit-v2': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
+      'busu-shell-v4': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
+      [TRANSIT_CACHE_NAME]: { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
     });
 
-    const freshBundle = makeBundle(365);
+    const freshBundle = makeBundle(758);
     const fetchFn = vi.fn(async () => new Response(JSON.stringify(freshBundle), { status: 200 }));
 
     const result = await loadTransitBundle({ isNative: true, fetchFn, cacheStorage });
@@ -151,11 +159,11 @@ describe('Service Worker & Cache invalidation (v0.2.1)', () => {
       cache: 'no-store',
     });
     expect(result.loadedFromCache).toBe(false);
-    expect(result.bundle.stats.totalStops).toBe(365);
+    expect(result.bundle.stats.totalStops).toBe(758);
   });
 
   it('on native Android, falls back to plain bundle URL if ?v= query request fails', async () => {
-    const freshBundle = makeBundle(365);
+    const freshBundle = makeBundle(758);
     const fetchFn = vi.fn(async (url: RequestInfo | URL) => {
       if (String(url).includes('?v=')) {
         return new Response('Not found', { status: 404 });
@@ -165,34 +173,34 @@ describe('Service Worker & Cache invalidation (v0.2.1)', () => {
 
     const result = await loadTransitBundle({ isNative: true, fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(2);
-    expect(result.bundle.stats.totalStops).toBe(365);
+    expect(result.bundle.stats.totalStops).toBe(758);
   });
 
-  it('on Web upgrade boot with legacy busu-transit-v1, bypasses stale SW with ?v= and stores fresh copy in v2 cache', async () => {
+  it('on Web upgrade boot with legacy busu-transit-v2, bypasses stale SW with ?v=3 and stores fresh copy in v3 cache', async () => {
     const { cacheStorage, stores } = createMemoryCacheStorage({
-      'busu-transit-v1': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(307)) },
+      'busu-transit-v2': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
     });
 
-    const freshBundle = makeBundle(365);
+    const freshBundle = makeBundle(758);
     const fetchFn = vi.fn(async () => new Response(JSON.stringify(freshBundle), { status: 200 }));
 
     const result = await loadTransitBundle({ isNative: false, fetchFn, cacheStorage });
 
-    expect(stores.has('busu-transit-v1')).toBe(false);
+    expect(stores.has('busu-transit-v2')).toBe(false);
     expect(fetchFn).toHaveBeenCalledWith(`${BUNDLE_RELATIVE_URL}?v=${BUNDLE_CACHE_VERSION}`, {
       cache: 'no-cache',
     });
-    expect(result.bundle.stats.totalStops).toBe(365);
+    expect(result.bundle.stats.totalStops).toBe(758);
     expect(result.loadedFromCache).toBe(false);
     await vi.waitFor(() => {
       expect(stores.get(TRANSIT_CACHE_NAME)?.has(BUNDLE_RELATIVE_URL)).toBe(true);
     });
   });
 
-  it('on Web offline, falls back to busu-transit-v2 and never serves deleted busu-transit-v1', async () => {
+  it('on Web offline, falls back to busu-transit-v3 and never serves deleted busu-transit-v2', async () => {
     const { cacheStorage, stores } = createMemoryCacheStorage({
-      'busu-transit-v1': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(307)) },
-      [TRANSIT_CACHE_NAME]: { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
+      'busu-transit-v2': { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(365)) },
+      [TRANSIT_CACHE_NAME]: { [BUNDLE_RELATIVE_URL]: JSON.stringify(makeBundle(758)) },
     });
 
     const fetchFn = vi.fn(async () => {
@@ -200,19 +208,19 @@ describe('Service Worker & Cache invalidation (v0.2.1)', () => {
     });
 
     const result = await loadTransitBundle({ isNative: false, fetchFn, cacheStorage });
-    expect(stores.has('busu-transit-v1')).toBe(false);
+    expect(stores.has('busu-transit-v2')).toBe(false);
     expect(result.loadedFromCache).toBe(true);
-    expect(result.bundle.stats.totalStops).toBe(365);
+    expect(result.bundle.stats.totalStops).toBe(758);
   });
 
   it('on Web without legacy caches, fetches canonical URL with no-cache', async () => {
     const { cacheStorage } = createMemoryCacheStorage({});
-    const freshBundle = makeBundle(365);
+    const freshBundle = makeBundle(758);
     const fetchFn = vi.fn(async () => new Response(JSON.stringify(freshBundle), { status: 200 }));
 
     const result = await loadTransitBundle({ isNative: false, fetchFn, cacheStorage });
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(fetchFn).toHaveBeenCalledWith(BUNDLE_RELATIVE_URL, { cache: 'no-cache' });
-    expect(result.bundle.stats.totalStops).toBe(365);
+    expect(result.bundle.stats.totalStops).toBe(758);
   });
 });

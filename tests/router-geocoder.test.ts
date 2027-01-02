@@ -315,9 +315,56 @@ describe('Address geocoding & map-tap resolution', () => {
     expect(tappedCorner.stopIds?.length).toBeGreaterThan(0);
     expect(tappedCorner.source).toBe('map');
 
-    // Tap outside Plano Piloto reports withinPlanoPiloto = false
+    // Tap outside expanded coverage area reports withinPlanoPiloto = false
     const tappedOutside = await resolveMapPoint(graph, -15.833, -48.11);
     expect(tappedOutside.withinPlanoPiloto).toBe(false);
     expect(tappedOutside.stopIds).toEqual([]);
+  });
+
+  it('Etapa 17: allows tapping from Aeroporto to Granja do Torto and keeps RAPTOR routing fluid on the expanded graph', async () => {
+    const expandedPoints: Array<[string, number, number]> = [
+      ['Aeroporto de Brasília', -15.8699, -47.92178],
+      ['Granja do Torto / PQEAT', -15.7065, -47.9118],
+      ['Cruzeiro Novo', -15.7975, -47.9378],
+      ['Sudoeste', -15.7995, -47.9235],
+      ['Shopping Iguatemi (Lago Norte)', -15.7192, -47.884],
+      ['Hospital Sarah Lago Norte', -15.7706, -47.833],
+      ['Feira dos Importados (SIA)', -15.8035, -47.9535],
+    ];
+
+    for (const [name, lat, lon] of expandedPoints) {
+      const pt = await resolveMapPoint(graph, lat, lon, { maxWalkMeters: 600 });
+      expect(pt.withinPlanoPiloto, `${name} should be inside expanded bounds`).toBe(true);
+      expect(pt.stopIds?.length ?? 0, `${name} should resolve to >= 1 active stop`).toBeGreaterThan(0);
+      expect(pt.nearestStopMeters).not.toBeNull();
+      expect(pt.nearestStopMeters!).toBeLessThanOrEqual(450);
+    }
+
+    // Measure RAPTOR latency across representative expanded-area OD pairs
+    const pairs: Array<[string, string]> = [
+      ['SQN 411', 'Cruzeiro Novo'],
+      ['Rodoviaria', 'Aeroporto'],
+      ['Sudoeste', 'Ministerio das Comunicacoes'],
+      ['Granja do Torto', 'Rodoviaria'],
+      ['Feira dos Importados', 'SQN 411'],
+      ['Iguatemi', 'Rodoviaria'],
+    ];
+
+    const t0 = performance.now();
+    for (const [origQ, destQ] of pairs) {
+      const origin = searchPlacesOffline(graph, origQ)[0]!;
+      const dest = searchPlacesOffline(graph, destQ)[0]!;
+      const res = planRoute(graph, {
+        origin,
+        destination: dest,
+        departureMin: 8 * 60,
+        dayType: 'weekday',
+      });
+      expect(res.recommendation, `${origQ} -> ${destQ} should be routable`).not.toBe('none');
+      expect(res.bestDirect ?? res.bestTransfer).not.toBeNull();
+    }
+    const elapsedMs = performance.now() - t0;
+    // All 6 cross-RA queries combined must stay well under 2.5s (average < 400ms even under CI CPU load)
+    expect(elapsedMs).toBeLessThan(2500);
   });
 });

@@ -33,7 +33,7 @@
 | 14 | 10 | [x] | Validação final da revisão, build Web/Android e release v0.2.0 | Intermediária | **Gemini 4 Hydrogen** | - |
 | 15 | 11 | [x] | Expansão do recorte geográfico e pipeline SEMOB-DF (A + Granja do Torto) | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 16 | 12 | [x] | Nomes de paradas, lugares curados e índice de busca offline das novas regiões | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 17 | 13 | [ ] | Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida | Intermediária | **Claude Opus 5.5** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
+| 17 | 13 | [x] | Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida | Intermediária | **Claude Opus 5.5** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
 | 18 | 14 | [ ] | Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação | Simples | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 19 | 15 | [ ] | Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main) | Intermediária | **Gemini 4 Hydrogen** | - |
 
@@ -261,8 +261,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 17: Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida
-- Situação: Não iniciada
+## [x] Etapa 17: Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida
+- Situação: Concluída
 - Depende de: etapa 16
 - Objetivo: Ajustar src/core/geocoder.ts, src/core/transit-loader.ts, public/sw.js, src/ui/live-map.ts, src/ui/map-picker.ts, src/ui/place-modal.ts e src/ui/app.ts para: (1) atualizar bounds/limites de escolha no mapa e detecção de GPS dentro da área coberta; (2) invalidar caches antigos promovendo busu-transit-v3 e busu-shell-v5 sem exigir desinstalação nem quebrar userSchemaVersion: 1; (3) atualizar textos de interface substituindo referências restritas a "Plano Piloto" pela descrição clara da nova área (sem emojis, mantendo identidade visual e ícones SVG); (4) validar tempo de resposta do motor RAPTOR com o grafo ampliado.
 - Entrega verificável: Build Web limpo, troca de cache validada por testes automatizados, mapa permitindo selecionar pontos de Aeroporto à Granja do Torto e tempo de roteamento fluido validado.

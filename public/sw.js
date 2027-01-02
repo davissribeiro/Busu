@@ -1,6 +1,6 @@
 // Lightweight offline-first Service Worker for Busu (relative-path safe for GitHub Pages /Busu/)
-const CACHE_NAME = 'busu-shell-v4';
-const TRANSIT_CACHE_NAME = 'busu-transit-v2';
+const CACHE_NAME = 'busu-shell-v5';
+const TRANSIT_CACHE_NAME = 'busu-transit-v3';
 const PRECACHE_URLS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {

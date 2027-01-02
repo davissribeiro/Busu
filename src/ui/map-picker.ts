@@ -21,16 +21,17 @@ import { DF_MAX_BOUNDS, FAVORITE_STOP_COLOR, PLANO_PILOTO_CENTER } from './live-
  */
 
 const QUICK_PINS = [
+  { label: 'Rodoviária', lat: -15.79385, lon: -47.8825 },
   { label: 'SQN 411', lat: -15.749, lon: -47.882 },
-  { label: 'Min. Comunicações', lat: -15.798, lon: -47.873 },
-  { label: 'Rodoviária', lat: -15.794, lon: -47.883 },
-  { label: 'APCEF', lat: -15.755, lon: -47.869 },
-  { label: 'Sta. Lúcia Sul', lat: -15.827, lon: -47.929 },
-  { label: 'Clube Aeronáutica', lat: -15.79, lon: -47.846 },
-  { label: 'UnB', lat: -15.763, lon: -47.871 },
+  { label: 'Cruzeiro Novo', lat: -15.7975, lon: -47.9378 },
+  { label: 'Sudoeste', lat: -15.7995, lon: -47.9235 },
+  { label: 'Aeroporto', lat: -15.8699, lon: -47.92178 },
+  { label: 'Iguatemi', lat: -15.7192, lon: -47.884 },
+  { label: 'Feira Importados', lat: -15.8035, lon: -47.9535 },
+  { label: 'Granja do Torto', lat: -15.7065, lon: -47.9118 },
 ] as const;
 
-function clampToPlanoPiloto(lat: number, lon: number): { lat: number; lon: number } {
+export function clampToCoverageArea(lat: number, lon: number): { lat: number; lon: number } {
   return {
     lat: Math.max(PLANO_PILOTO_BOUNDS.minLat, Math.min(PLANO_PILOTO_BOUNDS.maxLat, lat)),
     lon: Math.max(PLANO_PILOTO_BOUNDS.minLon, Math.min(PLANO_PILOTO_BOUNDS.maxLon, lon)),
@@ -80,12 +81,12 @@ export function openMapPointPicker(options: {
       </div>
 
       <div class="picker-map-shell">
-        <div id="busu-picker-leaflet" class="busu-picker-leaflet" role="application" aria-label="Mapa interativo do Plano Piloto"></div>
+        <div id="busu-picker-leaflet" class="busu-picker-leaflet" role="application" aria-label="Mapa interativo da área coberta"></div>
         <div id="busu-picker-offline" class="busu-map-offline-pill" hidden>Mapa base offline · paradas locais ativas</div>
       </div>
 
       <div id="busu-picker-preview" class="picker-preview">
-        <span class="muted small">Toque em qualquer local do Plano Piloto.</span>
+        <span class="muted small">Toque em qualquer local da área coberta (Plano Piloto e entorno).</span>
       </div>
 
       <div class="modal-actions">
@@ -247,7 +248,7 @@ export function openMapPointPicker(options: {
     panToPoint = false,
   ) => {
     const seq = ++resolveSeq;
-    const { lat, lon } = clampToPlanoPiloto(rawLat, rawLon);
+    const { lat, lon } = clampToCoverageArea(rawLat, rawLon);
 
     pickedMarker.setLatLng([lat, lon]);
     walkRadiusCircle.setLatLng([lat, lon]);
@@ -290,7 +291,7 @@ export function openMapPointPicker(options: {
     const stopHint =
       finalPlace.nearestStopMeters !== null
         ? `Parada mais próxima a ${formatDistanceLabel(finalPlace.nearestStopMeters)}`
-        : `Nenhuma parada do Plano Piloto em até ${options.maxWalkMeters} m`;
+        : `Nenhuma parada atendida em até ${options.maxWalkMeters} m`;
 
     preview.innerHTML = `
       <strong>${escapeHtml(finalPlace.label)}</strong>

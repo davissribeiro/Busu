@@ -288,7 +288,7 @@ export class BusuApp {
           this.userLocationStatus = 'outside';
           this.currentUserLocation = null;
           if (!options.silent) {
-            this.showToast('Sua localização atual está fora do recorte do Plano Piloto.');
+            this.showToast('Sua localização atual está fora da área coberta pelo Busu.');
           }
           this.renderAutocompleteMenu();
           return;
@@ -792,7 +792,7 @@ export class BusuApp {
     } else if (this.userLocationStatus === 'loading') {
       subtitle = 'Obtendo localização via GPS…';
     } else if (this.userLocationStatus === 'outside') {
-      subtitle = 'Fora do Plano Piloto · toque para atualizar';
+      subtitle = 'Fora da área coberta · toque para atualizar';
     } else if (this.userLocationStatus === 'denied') {
       subtitle = 'Permissão de GPS negada · toque para tentar novamente';
     }
@@ -879,7 +879,7 @@ export class BusuApp {
       }
       return `<span class="status-pill scheduled" title="${escapeHtml(this.headerGps.detailMessage ?? this.headerGps.badgeLabel)}"><span class="status-dot"></span>Horário programado</span>`;
     }
-    const cacheTag = this.loadedFromCache ? 'Offline pronto' : 'Plano Piloto';
+    const cacheTag = this.loadedFromCache ? 'Offline pronto' : 'DF Central';
     return `<span class="status-pill scheduled"><span class="status-dot"></span>${cacheTag}</span>`;
   }
 
@@ -964,7 +964,7 @@ export class BusuApp {
             <button type="button" class="list-item-btn" data-action="run-reference-trip" data-ref-id="${escapeHtml(ref.id)}">
               <span class="list-item-main">
                 <span class="list-item-title">${escapeHtml(ref.label)}</span>
-                <span class="list-item-sub">Plano Piloto · direto vs. 1 integração</span>
+                <span class="list-item-sub">Comparar ônibus direto vs. 1 integração</span>
               </span>
               <span class="list-item-chevron">${renderIcon('chevronRight', 16)}</span>
             </button>
@@ -994,7 +994,7 @@ export class BusuApp {
         <span class="hero-search-icon">${renderIcon('search', 20)}</span>
         <span class="hero-search-copy">
           <strong>Para onde vamos?</strong>
-          <span class="small muted">Compare ônibus direto vs. 1 integração no Plano Piloto</span>
+          <span class="small muted">Compare ônibus direto vs. 1 integração no Plano Piloto e entorno</span>
         </span>
         <span class="hero-search-chevron">${renderIcon('chevronRight', 18)}</span>
       </button>
@@ -1240,7 +1240,7 @@ export class BusuApp {
       return `
         ${formHtml}
         <section class="card">
-          <h3>Sugestões rápidas no Plano Piloto</h3>
+          <h3>Sugestões rápidas</h3>
           <p class="small muted" style="margin:0.25rem 0 0.72rem;">
             Toque em um trajeto pronto ou escolha origem e destino acima (por texto ou no mapa):
           </p>
@@ -1490,12 +1490,12 @@ export class BusuApp {
     return `
       <section class="card">
         <div class="field-group">
-          <label class="field-label" for="busu-line-search">Buscar linha (${this.graph.bundle.stats.totalLines} no Plano Piloto)</label>
+          <label class="field-label" for="busu-line-search">Buscar linha (${this.graph.bundle.stats.totalLines} linhas na área coberta)</label>
           <input
             id="busu-line-search"
             class="text-input"
             type="search"
-            placeholder="Ex.: 116.1, 0.032, L2 Norte, Esplanada…"
+            placeholder="Ex.: 116.1, 0.102, Cruzeiro, Sudoeste, Aeroporto…"
             value="${escapeHtml(this.lineSearchQuery)}"
             data-input="line-search"
           />
@@ -1769,7 +1769,7 @@ export class BusuApp {
 
       <section class="card">
         <div class="card-title-row">
-          <h3>Paradas no Plano Piloto (${pattern.stops.length})</h3>
+          <h3>Paradas na área coberta (${pattern.stops.length})</h3>
           <span class="xs muted">Toque na parada para focar no mapa</span>
         </div>
         ${
@@ -1945,10 +1945,13 @@ export class BusuApp {
       </section>
 
       <section class="card">
-        <h3>Base offline do Plano Piloto</h3>
+        <h3>Base offline do Busu</h3>
         <p class="small muted" style="margin:0.35rem 0 0;">
           Atualizada em <span class="mono">${escapeHtml(formatShortDateTimeBrt(bundle.generatedAtIso))}</span> (BRT) ·
           <span class="mono">${bundle.stats.totalLines}</span> linhas · <span class="mono">${bundle.stats.totalStops}</span> paradas · <span class="mono">${bundle.stats.totalTransfers}</span> integrações a pé.
+        </p>
+        <p class="xs muted" style="margin:0.35rem 0 0;">
+          Cobertura (somente ônibus): Plano Piloto, Granja do Torto, Cruzeiro, Sudoeste/Octogonal, SIG, SIA/SAAN, Lago Norte e Lago Sul (Aeroporto).
         </p>
         <p class="xs muted" style="margin:0.35rem 0 0;">
           Dados abertos da SEMOB-DF. Projeto independente, sem vínculo oficial com o GDF.
@@ -1987,7 +1990,7 @@ export class BusuApp {
             <span class="brand-logo" aria-hidden="true">${renderIcon('brandMark', 28)}</span>
             <div class="brand-row">
               <h1 class="brand">${APP_IDENTITY.appName}</h1>
-              <span class="brand-sub">Plano Piloto</span>
+              <span class="brand-sub">Plano Piloto e entorno</span>
             </div>
           </div>
           <div class="topbar-right">

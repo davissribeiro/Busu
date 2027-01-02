@@ -36,7 +36,7 @@ if (root) {
       <section class="card" style="display:flex;flex-direction:column;align-items:center;gap:0.45rem;padding:1.5rem 1.25rem;">
         <span class="brand-logo" aria-hidden="true">${renderIcon('brandMark', 36)}</span>
         <h1 class="brand">Busu</h1>
-        <p class="small muted" style="margin:0;">Carregando catálogo e grafo do Plano Piloto…</p>
+        <p class="small muted" style="margin:0;">Carregando catálogo e grafo offline…</p>
       </section>
     </main>
   `;

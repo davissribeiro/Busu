@@ -408,7 +408,7 @@ export function planRoute(index: TransitGraphIndex, query: RouteQuery): RouteCom
 
   if (originSearch.candidates.length === 0 || destSearch.candidates.length === 0) {
     return emptyComparison(
-      'Nenhuma parada do Plano Piloto encontrada próxima à origem ou ao destino.',
+      'Nenhuma parada da área coberta encontrada próxima à origem ou ao destino.',
     );
   }
 

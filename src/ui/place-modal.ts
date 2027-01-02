@@ -114,14 +114,14 @@ export function openSavePlaceModal(options: SavePlaceModalOptions): void {
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="busu-place-address-input">Endereço ou ponto no Plano Piloto</label>
+        <label class="field-label" for="busu-place-address-input">Endereço ou ponto na área coberta</label>
         <div class="input-row">
           <input
             id="busu-place-address-input"
             class="text-input"
             type="text"
             autocomplete="off"
-            placeholder="Digite quadra, ministério ou local…"
+            placeholder="Digite quadra, bairro, aeroporto ou local…"
             value="${escapeHtml(selectedLocation?.address ?? '')}"
           />
           <button type="button" class="btn btn-secondary" data-action="pick-location-map" style="white-space:nowrap;flex-shrink:0;">

@@ -3,11 +3,11 @@ import { createTransitGraphIndex, type TransitGraphIndex } from './router.ts';
 import type { TransitBundle } from '../types/transit.ts';
 
 export const BUNDLE_RELATIVE_URL = './data/plano-piloto.json';
-export const BUNDLE_CACHE_VERSION = '2';
-export const TRANSIT_CACHE_NAME = 'busu-transit-v2';
+export const BUNDLE_CACHE_VERSION = '3';
+export const TRANSIT_CACHE_NAME = 'busu-transit-v3';
 export const SHELL_CACHE_PREFIX = 'busu-shell-';
 export const TRANSIT_CACHE_PREFIX = 'busu-transit-';
-export const CURRENT_SHELL_CACHE_NAME = 'busu-shell-v4';
+export const CURRENT_SHELL_CACHE_NAME = 'busu-shell-v5';
 
 export interface LoadedTransitData {
   bundle: TransitBundle;
@@ -140,7 +140,7 @@ export async function loadTransitBundle(
   }
 
   if (!bundle || bundle.schemaVersion !== 1 || !Array.isArray(bundle.patterns)) {
-    throw new Error('Não foi possível carregar o pacote offline de dados do Plano Piloto.');
+    throw new Error('Não foi possível carregar o pacote offline de dados do Busu.');
   }
 
   return {
