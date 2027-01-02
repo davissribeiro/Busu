@@ -171,10 +171,11 @@ export function isWithinPlanoPilotoBbox(lat: number, lon: number): boolean {
 }
 
 /**
- * Determines whether a SEMOB stop belongs to the Plano Piloto cut:
- * - Must lie inside `PLANO_PILOTO_BOUNDS` (excludes Granja do Torto north of the lake).
- * - Must either carry `regiaoAdministrativa === 'BRASÍLIA'` (or omitted RA for raw coordinates),
- *   or sit on the Eixo Monumental (N1/S1) corridor where the RA border splits the avenue.
+ * Determines whether a SEMOB stop belongs to the Busu coverage cut (Plano Piloto + immediate RAs):
+ * - Must lie inside `PLANO_PILOTO_BOUNDS` (lat [-15.885, -15.685], lon [-47.995, -47.785]).
+ * - Must carry one of `PLANO_PILOTO_BOUNDS.officialRAs` (`BRASÍLIA` incl. Granja do Torto/PQEAT,
+ *   `CRUZEIRO`, `SUDOESTE/OCTOGONAL`, `SIA`, `LAGO NORTE`, `LAGO SUL`) — or omitted RA for raw
+ *   coordinates — or sit on the Eixo Monumental (N1/S1) border corridor.
  */
 export function isStopInPlanoPiloto(
   lat: number,

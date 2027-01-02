@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAtIso": "2027-01-02T13:33:38.337Z",
+  "generatedAtIso": "2027-01-02T14:51:11.738Z",
   "source": "https://dados.semob.df.gov.br",
   "region": "plano-piloto",
-  "contentSha256": "4beb7f4d9a8bb5853bfb0a31800391985b38a3d8ddbbc2aae6d7c32756a34fc0",
-  "rawBytes": 3036699,
-  "gzipBytes": 496919,
+  "contentSha256": "f2f5b4be5ddb72c89546d48fa317aead0231a1241d93e478243bd1110aba1af4",
+  "rawBytes": 4164205,
+  "gzipBytes": 686517,
   "stats": {
-    "totalStops": 365,
-    "totalLines": 468,
-    "totalPatterns": 799,
-    "totalTransfers": 1004,
-    "totalSearchEntries": 1112
+    "totalStops": 759,
+    "totalLines": 546,
+    "totalPatterns": 920,
+    "totalTransfers": 2310,
+    "totalSearchEntries": 1585
   },
   "referenceLinesVerified": [
     "116.1",
@@ -46,7 +46,7 @@
         "605.1",
         "616.6"
       ],
-      "oneTransferPairsCount": 4829
+      "oneTransferPairsCount": 4897
     },
     {
       "tripId": "min-comunicacoes-apcef",
@@ -64,7 +64,7 @@
         "105.2",
         "128.4"
       ],
-      "oneTransferPairsCount": 3430
+      "oneTransferPairsCount": 3721
     },
     {
       "tripId": "clube-aeronautica-sqn411",
@@ -72,7 +72,7 @@
         "0.140",
         "140.1"
       ],
-      "oneTransferPairsCount": 394
+      "oneTransferPairsCount": 401
     }
   ]
 }

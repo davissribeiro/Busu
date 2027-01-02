@@ -27,10 +27,15 @@
 | 8 | 6 | [x] | Empacotamento Android (Capacitor), assinatura fixa (ANDROIDKEYSTORE) e 1ª Release | Intermediária | **Gemini 4 Hydrogen** | - |
 | 9 | 7 | [x] | Validação final nos 4 trajetos, ícone 512x512 e preparação para cadastro no HubIA | Simples | **Gemini 4 Neon** | Claude Opus 5.5, Gemini 4 Carbon, Gemini Helium |
 | 10 | 8 | [x] | Correção do pipeline SEMOB-DF (paradas faltantes na Esplanada N1 e nomes de quadras) | Complexa | **Gemini 4 Carbon** | Gemini 4 Neon, Gemini Helium, Claude Opus 5.5 |
-| 11 | 8 | [ ] | Reforma visual completa do Busu (identidade própria, zero emojis e ícones SVG) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
-| 12 | 9 | [ ] | Mapa interativo refinado (Carto Voyager minimalista, bolinhas por zoom, trava de arrasto e paradas favoritas) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
-| 13 | 9 | [ ] | UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 14 | 10 | [ ] | Validação final da revisão, build Web/Android e release v0.2.0 | Intermediária | **Gemini 4 Hydrogen** | - |
+| 11 | 8 | [x] | Reforma visual completa do Busu (identidade própria, zero emojis e ícones SVG) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
+| 12 | 9 | [x] | Mapa interativo refinado (Carto Voyager minimalista, bolinhas por zoom, trava de arrasto e paradas favoritas) | Complexa | **Claude Opus 5.5** | Claude Sonnet 5.5, Gemini 4 Neon, Gemini 4 Carbon |
+| 13 | 9 | [x] | UX de busca, GPS automático, apelidos de lugares, horários clicáveis nas paradas e ETA ao vivo estilo Moovit | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 14 | 10 | [x] | Validação final da revisão, build Web/Android e release v0.2.0 | Intermediária | **Gemini 4 Hydrogen** | - |
+| 15 | 11 | [x] | Expansão do recorte geográfico e pipeline SEMOB-DF (A + Granja do Torto) | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 16 | 12 | [ ] | Nomes de paradas, lugares curados e índice de busca offline das novas regiões | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 17 | 13 | [ ] | Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida | Intermediária | **Claude Opus 5.5** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
+| 18 | 14 | [ ] | Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação | Simples | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 19 | 15 | [ ] | Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main) | Intermediária | **Gemini 4 Hydrogen** | - |
 
 ## Detalhamento
 
@@ -217,6 +222,80 @@
 - Depende de: etapa 10, etapa 12, etapa 13
 - Objetivo: Executar validação completa da revisão (testes unitários, E2E dos 4 trajetos típicos, build Web e sincronização Android Capacitor), incrementar versionCode e preparar release v0.2.0 mantendo assinatura fixa ANDROID_KEYSTORE_* e compatibilidade do backup JSON e HubIA, integrando na main.
 - Entrega verificável: Todos os testes e builds verdes, PLANO_MAESTRO.md com etapas 10-14 concluídas e release v0.2.0 publicada na main.
+- Tipo de trabalho: Aplicativos para celular
+- Dificuldade: Intermediária
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Hydrogen
+- Motivo: a de menor custo entre as suficientes (mais forte: Gemini 4 Neon) (Evidência limitada)
+- Palpite da IA (Gemini 4 Hydrogen): coincide com a sugestão da evidência
+- Placares: Android Bench 2.0 · Taxa de aprovação: Gemini 4 Neon 33.3 (xhigh), Gemini 4 Hydrogen 28.7 (xhigh)
+- Avisos: Sem medição comparável: Gemini 4 Carbon, Gemini Helium, Claude Opus 5.5, Claude Sonnet 5.5
+
+## [x] Etapa 15: Expansão do recorte geográfico e pipeline SEMOB-DF (A + Granja do Torto)
+- Situação: Concluída
+- Depende de: etapa 14
+- Objetivo: Atualizar src/config/semob.ts, src/core/semob-normalize.ts e src/pipeline/build-plano-piloto.ts para cobrir as 6 RAs oficiais (BRASÍLIA incluindo Granja do Torto/PQEAT, CRUZEIRO, SUDOESTE/OCTOGONAL incluindo SIG, SIA incluindo SAAN, LAGO NORTE e LAGO SUL incluindo Aeroporto), expandindo os bounds para lat [-15.885, -15.685] e lon [-47.995, -47.785], preservando a regra de somente ônibus e mantendo simplificação de traçados e deduplicação de abrigos gêmeos com desempenho adequado para uso offline. Aplicar obrigatoriamente a auditoria da Etapa 10 às novas regiões: (1) recuperar paradas órfãs de /parada/geojson (sem vínculo em /parada) pela projeção geométrica à mão direita da pista (GeoLinhas); (2) identificar e corrigir abrigos físicos omitidos do /parada/geojson (ex.: terminais/baias como Cruzeiro, Aeroporto, Feira dos Importados, Lago Norte) ou com coordenada deslocada (SEMOB_STOP_COORD_FIXES, no padrão da #8027); (3) colapsar pinos duplicados sobrepostos.
+- Entrega verificável: public/data/plano-piloto.json e plano-piloto-meta.json regenerados com dados reais da SEMOB-DF cobrindo todas as 6 RAs e Granja do Torto, com relatório de paradas (incluindo órfãs recuperadas, sintetizadas, deduplicadas e corrigidas), linhas/transferências e tamanho bruto/gzip.
+- Tipo de trabalho: Programação e engenharia de software
+- Dificuldade: Complexa
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: indicada no plano (Placares divididos)
+- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
+- Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
+- Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
+
+## [ ] Etapa 16: Nomes de paradas, lugares curados e índice de busca offline das novas regiões
+- Situação: Não iniciada
+- Depende de: etapa 15
+- Objetivo: Evoluir src/core/stop-naming.ts e src/data/plano-piloto-places.ts para corrigir sistematicamente paradas sem nome, com nome genérico/repetido ou rotuladas erroneamente pela SEMOB nas 5 novas RAs e na Granja do Torto (no mesmo padrão da Etapa 10: STOP_LANDMARK_OVERRIDES, cleanRawSemobAddress, enrichGenericRoadName e projeção por eixo/quadra onde houver sequências repetidas como SHIN/SHIS/SQSW/CLSW/Cruzeiro/SIA/SAAN/EPAA/PQEAT), corrigir anomalias já identificadas (ex.: #6994 rotulada erroneamente como SHIN QI 8 estando na Asa Norte/UnB) e criar seeds curados e aliases pesquisáveis (Cruzeiro Novo/Velho, Sudoeste CLSW/SQSW, Octogonal AOS, SIG, SIA Trechos, Feira dos Importados, SAAN, Lago Norte CA/QI/Iguatemi/Hospital Sarah, Lago Sul QIs/QLs/Pontão/Ponte das Garças, Aeroporto de Brasília e Granja do Torto/PQEAT).
+- Entrega verificável: Relatório de auditoria sem paradas sem nome/repetitivas/trocadas fora de padrão, searchIndex atualizado com cobertura verificada das novas regiões e testes unitários confirmando busca offline imediata para Cruzeiro Novo, Sudoeste, Octogonal, SIG, SIA, SAAN, Lago Norte, Lago Sul, Aeroporto e Granja do Torto.
+- Tipo de trabalho: Programação e engenharia de software
+- Dificuldade: Intermediária
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: indicada no plano (Placares divididos)
+- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
+- Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
+- Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
+
+## [ ] Etapa 17: Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida
+- Situação: Não iniciada
+- Depende de: etapa 16
+- Objetivo: Ajustar src/core/geocoder.ts, src/core/transit-loader.ts, public/sw.js, src/ui/live-map.ts, src/ui/map-picker.ts, src/ui/place-modal.ts e src/ui/app.ts para: (1) atualizar bounds/limites de escolha no mapa e detecção de GPS dentro da área coberta; (2) invalidar caches antigos promovendo busu-transit-v3 e busu-shell-v5 sem exigir desinstalação nem quebrar userSchemaVersion: 1; (3) atualizar textos de interface substituindo referências restritas a "Plano Piloto" pela descrição clara da nova área (sem emojis, mantendo identidade visual e ícones SVG); (4) validar tempo de resposta do motor RAPTOR com o grafo ampliado.
+- Entrega verificável: Build Web limpo, troca de cache validada por testes automatizados, mapa permitindo selecionar pontos de Aeroporto à Granja do Torto e tempo de roteamento fluido validado.
+- Tipo de trabalho: Programação e engenharia de software
+- Dificuldade: Intermediária
+- Onde roda: Agente no repositório
+- Modelo recomendado: Claude Opus 5.5
+- Motivo: indicada no plano (Placares divididos)
+- Palpite da IA (Claude Opus 5.5): sem comparação suficiente nesta etapa
+- Alternativas: Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon
+- Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
+- Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
+
+## [ ] Etapa 18: Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação
+- Situação: Não iniciada
+- Depende de: etapa 17
+- Objetivo: Expandir a suíte Vitest com testes de conectividade e roteamento real (direto e com 1 integração) envolvendo Cruzeiro Novo, Sudoeste, SIA/Feira dos Importados, Lago Norte, Aeroporto/Lago Sul e Granja do Torto, mantendo 100% de regressão verde nos 4 trajetos originais e nas 6 linhas-referência. Atualizar README.md, workflows (.github/workflows/update-transit-data.yml, release-android.yml) e docs/hubia-cadastro.md + docs/prompt-hubia.md (sem editar o repo hub-ia).
+- Entrega verificável: npm run typecheck, npm test e npm run build verdes; documentação e prompt do HubIA atualizados refletindo a nova cobertura.
+- Tipo de trabalho: Programação e engenharia de software
+- Dificuldade: Simples
+- Onde roda: Agente no repositório
+- Modelo recomendado: Gemini 4 Neon
+- Motivo: indicada no plano (Placares divididos)
+- Palpite da IA (Gemini 4 Neon): sem comparação suficiente nesta etapa
+- Alternativas: Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5
+- Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
+- Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
+
+## [ ] Etapa 19: Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main)
+- Situação: Não iniciada
+- Depende de: etapa 18
+- Objetivo: Incrementar version/versionCode e versionName para v0.3.0 mantendo assinatura fixa ANDROID_KEYSTORE_*, compatibilidade de backup JSON e regras Android (1 único APK universal assinado, conferência SHA-256 na tag semver limpa v0.3.0), executar npx cap sync android, validar builds e integrar tudo na main com tag v0.3.0.
+- Entrega verificável: Release v0.3.0 pronta na main com Web publicada no GitHub Pages, APK universal assinado gerado pelo workflow do GitHub Actions e PLANO_MAESTRO.md com etapas 15-19 concluídas.
 - Tipo de trabalho: Aplicativos para celular
 - Dificuldade: Intermediária
 - Onde roda: Agente no repositório

@@ -43,21 +43,28 @@ describe('Plano Piloto pipeline unit primitives', () => {
     expect(parseTimeToMinutes('25:00')).toBeNull();
   });
 
-  it('excludes non-Brasília neighboring RAs while preserving Eixo Monumental border stops', () => {
-    // Asa Norte RA=BRASÍLIA
+  it('includes the 6 central RAs + Granja do Torto while excluding outer RAs and rural Brasília', () => {
+    // Asa Norte & Granja do Torto (RA=BRASÍLIA inside expanded bounds)
     expect(isStopInPlanoPiloto(-15.7525, -47.8825, 'BRASÍLIA', 'L2 Norte, SQN 411')).toBe(true);
-    // Granja do Torto (RA=BRASÍLIA but outside Plano Piloto north limit)
-    expect(isStopInPlanoPiloto(-15.705, -47.911, 'BRASÍLIA', 'Granja do Torto')).toBe(false);
-    // Neighboring RAs inside outer bounding rectangle must be excluded
-    expect(isStopInPlanoPiloto(-15.843, -47.889, 'LAGO SUL', 'Estrada Parque Dom Bosco')).toBe(
-      false,
-    );
-    expect(isStopInPlanoPiloto(-15.762, -47.934, 'SIA', 'SAAN Quadra 1')).toBe(false);
-    expect(isStopInPlanoPiloto(-15.796, -47.931, 'SUDOESTE/OCTOGONAL', 'CLSW 504')).toBe(false);
-    // Eixo Monumental (S1) border stop tagged as SUDOESTE/OCTOGONAL or CRUZEIRO is preserved
+    expect(isStopInPlanoPiloto(-15.7065, -47.9118, 'BRASÍLIA', 'PQEAT, Granja do Torto')).toBe(true);
+    // 5 newly included immediate RAs (v0.3.0)
+    expect(isStopInPlanoPiloto(-15.8004, -47.9376, 'CRUZEIRO', 'Via HCE Dois')).toBe(true);
+    expect(isStopInPlanoPiloto(-15.796, -47.931, 'SUDOESTE/OCTOGONAL', 'CLSW 504')).toBe(true);
+    expect(isStopInPlanoPiloto(-15.762, -47.934, 'SIA', 'SAAN Quadra 1')).toBe(true);
+    expect(isStopInPlanoPiloto(-15.721, -47.883, 'LAGO NORTE', 'CA 01')).toBe(true);
+    expect(isStopInPlanoPiloto(-15.8699, -47.9218, 'LAGO SUL', 'Aeroporto de Brasília')).toBe(true);
+    // Eixo Monumental (S1) border stop preserved
     expect(isStopInPlanoPiloto(-15.7848, -47.9154, 'SUDOESTE/OCTOGONAL', 'S1, CEP: 70390-150')).toBe(
       true,
     );
+    // Outer RAs and distant rural Brasília outside expanded scope must be excluded
+    expect(isStopInPlanoPiloto(-15.825, -47.978, 'GUARÁ', 'QE 15')).toBe(false);
+    expect(isStopInPlanoPiloto(-15.838, -48.025, 'ÁGUAS CLARAS', 'Av. Castanheiras')).toBe(false);
+    expect(isStopInPlanoPiloto(-15.854, -47.951, 'CANDANGOLÂNDIA', 'Rua dos Transportes')).toBe(false);
+    expect(isStopInPlanoPiloto(-15.871, -47.968, 'NÚCLEO BANDEIRANTE', 'Av. Central')).toBe(false);
+    expect(isStopInPlanoPiloto(-15.712, -47.878, 'VARJÃO', 'Quadra 4')).toBe(false);
+    expect(isStopInPlanoPiloto(-15.869, -47.937, 'PARK WAY', 'SMPW')).toBe(false);
+    expect(isStopInPlanoPiloto(-15.653, -48.082, 'BRASÍLIA', 'DF-001 Rural')).toBe(false);
   });
 
   it('preserves non-zero arrival offset for incoming lines clipped to Plano Piloto', () => {
@@ -275,5 +282,46 @@ describe('Generated Plano Piloto transit bundle (real SEMOB-DF data)', () => {
         expect(currName).not.toBe(prevName);
       }
     }
+  });
+
+  it('Etapa 15: covers all 6 RAs + Granja do Torto, synthesizes Terminal do Cruzeiro (#90006) and Aeroporto (#90007), and recovers new-RA orphans', () => {
+    const byRa = new Map<string, number>();
+    for (const s of bundle.stops) {
+      byRa.set(s.ra, (byRa.get(s.ra) ?? 0) + 1);
+    }
+
+    expect(byRa.get('BRASÍLIA') ?? 0).toBeGreaterThanOrEqual(370);
+    expect(byRa.get('CRUZEIRO') ?? 0).toBeGreaterThanOrEqual(25);
+    expect(byRa.get('SUDOESTE/OCTOGONAL') ?? 0).toBeGreaterThanOrEqual(45);
+    expect(byRa.get('SIA') ?? 0).toBeGreaterThanOrEqual(120);
+    expect(byRa.get('LAGO NORTE') ?? 0).toBeGreaterThanOrEqual(70);
+    expect(byRa.get('LAGO SUL') ?? 0).toBeGreaterThanOrEqual(90);
+
+    const stopById = new Map(bundle.stops.map((s) => [s.id, s]));
+
+    // Granja do Torto / PQEAT stops inside BRASÍLIA
+    expect(stopById.has(6816)).toBe(true);
+    expect(stopById.has(6818)).toBe(true);
+    expect(stopById.has(6820)).toBe(true);
+
+    // Synthesized Terminal do Cruzeiro (#90006) anchors Cruzeiro lines
+    expect(stopById.get(90006)?.isTerminal).toBe(true);
+    const p168 = bundle.patterns.find((p) => p.id === '0.168:CIRCULAR');
+    expect(p168?.stops[0]?.stopId).toBe(90006);
+    expect(p168?.stops[p168.stops.length - 1]?.stopId).toBe(90006);
+
+    // Synthesized Aeroporto de Brasília Terminal (#90007) served by main Airport lines
+    expect(stopById.has(90007)).toBe(true);
+    for (const ln of ['0.102', '0.011', '0.030', '102.1', '102.6']) {
+      const pat = bundle.patterns.find((p) => p.lineNumber === ln);
+      expect(pat?.stops.some((s) => s.stopId === 90007)).toBe(true);
+    }
+
+    // Recovered orphan stops (0 links in /parada) in Lago Norte (Hospital Sarah & CA) and SIA
+    expect(stopById.has(8946)).toBe(true);
+    expect(stopById.has(8947)).toBe(true);
+    expect(stopById.has(2284)).toBe(true);
+    expect(stopById.has(2285)).toBe(true);
+    expect(stopById.has(6612)).toBe(true);
   });
 });

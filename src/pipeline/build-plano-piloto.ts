@@ -66,6 +66,7 @@ const TERMINAL_STOP_IDS = new Set<number>(PLANO_PILOTO_TERMINALS.map((t) => t.id
 
 const PROTECTED_STOP_IDS = new Set<number>([
   ...PLANO_PILOTO_TERMINALS.map((t) => t.id),
+  ...ESPLANADA_S1_SYNTHESIZED_STOPS.map((s) => s.id),
   ...REFERENCE_TRIPS.flatMap((t) => [...t.originStopCodes, ...t.destinationStopCodes]),
   ...CURATED_PLANO_PILOTO_PLACES.flatMap((p) => [...(p.preferredStopIds ?? [])]),
 ]);
@@ -864,7 +865,10 @@ export function buildPlanoPilotoBundle(
       lon: roundCoord(synth.lon),
       shelter: synth.shelter,
     });
-    rawAddressByStopId.set(synth.id, `${synth.name} Esplanada dos Ministérios S1`);
+    rawAddressByStopId.set(
+      synth.id,
+      synth.searchHint ? `${synth.name} ${synth.searchHint}` : synth.name,
+    );
   }
 
   for (const sid of usedPpStopIds) {

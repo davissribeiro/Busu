@@ -24,13 +24,25 @@ export const REFERENCE_LINES = [
   '605.1',
 ] as const;
 
-/** Geographic bounds covering Plano Piloto (Asa Norte, Asa Sul, Esplanada, W3, L2, Eixão, SHLS, Vila Planalto, SCEN/SCES). */
+/**
+ * Geographic bounds covering Plano Piloto + immediate surrounding RAs (v0.3.0):
+ * Brasília (Asa Norte, Asa Sul, Noroeste, Vila Planalto, SCEN/SCES, SMU, Granja do Torto/PQEAT),
+ * Cruzeiro (Velho e Novo), Sudoeste/Octogonal (incl. SIG), SIA (incl. SAAN),
+ * Lago Norte (CA/QI/Iguatemi/Sarah) e Lago Sul (QIs/QLs/Aeroporto).
+ */
 export const PLANO_PILOTO_BOUNDS = {
-  minLat: -15.865,
-  maxLat: -15.715,
-  minLon: -47.965,
-  maxLon: -47.805,
-  officialRAs: ['BRASÍLIA'] as const,
+  minLat: -15.885,
+  maxLat: -15.685,
+  minLon: -47.995,
+  maxLon: -47.785,
+  officialRAs: [
+    'BRASÍLIA',
+    'CRUZEIRO',
+    'SUDOESTE/OCTOGONAL',
+    'SIA',
+    'LAGO NORTE',
+    'LAGO SUL',
+  ] as const,
 } as const;
 
 /** Eixo Monumental West corridor (N1/S1 up to Rodoferroviária) where some stops sit on the RA border. */
@@ -53,7 +65,7 @@ export interface SynthesizedTerminal {
 }
 
 /**
- * Major Plano Piloto bus terminals omitted as street shelters in SEMOB's `/parada/geojson`
+ * Major bus terminals omitted as street shelters in SEMOB's `/parada/geojson`
  * (or only partially represented by adjacent street stops), synthesized from `GeoLinhas` endpoints.
  */
 export const PLANO_PILOTO_TERMINALS: readonly SynthesizedTerminal[] = [
@@ -84,6 +96,15 @@ export const PLANO_PILOTO_TERMINALS: readonly SynthesizedTerminal[] = [
     captureRadiusMeters: 380,
     aliases: ['tan', 'terminal norte', 'setor terminal norte', 'stn', 'asa norte final'],
   },
+  {
+    id: 90006,
+    name: 'Terminal do Cruzeiro',
+    ra: 'CRUZEIRO',
+    lat: -15.79538,
+    lon: -47.93382,
+    captureRadiusMeters: 150,
+    aliases: ['terminal cruzeiro', 'rodoviaria do cruzeiro', 'cruzeiro novo', 'administracao cruzeiro'],
+  },
 ] as const;
 
 /** Wider DF sanity bounds used to filter corrupted GPS coordinates. */
@@ -111,11 +132,14 @@ export interface SynthesizedStreetStop {
   readonly lat: number;
   readonly lon: number;
   readonly shelter: string;
+  readonly searchHint?: string;
 }
 
 /**
- * Two real physical Via S1 shelters on Esplanada dos Ministérios (between #8022 Catedral/Bloco A
- * and #8025 Min. Saúde/Bloco G) omitted from SEMOB's `/parada/geojson`, symmetric to #8981 and #8980 on Via N1.
+ * Real physical stops omitted from SEMOB's `/parada/geojson` that sit directly on active `GeoLinhas`:
+ * - #90004 & #90005: Via S1 shelters on Esplanada dos Ministérios (Blocos C and E, symmetric to #8981/#8980 on N1).
+ * - #90007: Aeroporto de Brasília passenger terminal curb (Desembarque/Embarque), passed at 0m by 29 patterns
+ *   including 0.102, 0.011, 0.030, 102.1 and 102.6, yet absent from `/parada/geojson`.
  */
 export const ESPLANADA_S1_SYNTHESIZED_STOPS: readonly SynthesizedStreetStop[] = [
   {
@@ -125,6 +149,7 @@ export const ESPLANADA_S1_SYNTHESIZED_STOPS: readonly SynthesizedStreetStop[] = 
     lat: -15.79856,
     lon: -47.87165,
     shelter: 'Abrigo Grimshaw',
+    searchHint: 'Esplanada dos Ministérios S1',
   },
   {
     id: 90005,
@@ -133,6 +158,16 @@ export const ESPLANADA_S1_SYNTHESIZED_STOPS: readonly SynthesizedStreetStop[] = 
     lat: -15.79908,
     lon: -47.86998,
     shelter: 'Abrigo Grimshaw',
+    searchHint: 'Esplanada dos Ministérios S1',
+  },
+  {
+    id: 90007,
+    name: 'Aeroporto de Brasília · Terminal (Desembarque / Embarque)',
+    ra: 'LAGO SUL',
+    lat: -15.8699,
+    lon: -47.92178,
+    shelter: 'Terminal Aeroporto',
+    searchHint: 'Aeroporto Internacional de Brasília BSB Lago Sul',
   },
 ] as const;
 

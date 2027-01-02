@@ -250,6 +250,13 @@ const STOP_LANDMARK_OVERRIDES: Readonly<Record<number, string>> = {
   7350: 'EPAA · Setor Militar Urbano (Acesso Norte)',
   7351: 'EPAA · Setor Militar Urbano (Acesso Norte)',
   7663: 'L2 Norte, SQN 408/409 (SGAN 608)',
+
+  // Aeroporto de Brasília (EPAR — Lago Sul)
+  7969: 'EPAR · Aeroporto (Acesso / Posto)',
+  7970: 'EPAR · Aeroporto (Estacionamento / Balão)',
+  7972: 'EPAR · Aeroporto (Saída Norte / Hangares)',
+  7973: 'EPAR · Aeroporto (Saída / Viaduto)',
+  7974: 'EPAR · Aeroporto (Retorno / Eixo Sul)',
 };
 
 function projectOntoCorridor(
