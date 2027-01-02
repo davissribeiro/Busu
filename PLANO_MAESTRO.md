@@ -35,7 +35,7 @@
 | 16 | 12 | [x] | Nomes de paradas, lugares curados e índice de busca offline das novas regiões | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 17 | 13 | [x] | Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida | Intermediária | **Claude Opus 5.5** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
 | 18 | 14 | [x] | Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação | Simples | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
-| 19 | 15 | [ ] | Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main) | Intermediária | **Gemini 4 Hydrogen** | - |
+| 19 | 15 | [x] | Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main) | Intermediária | **Gemini 4 Hydrogen** | - |
 
 ## Detalhamento
 
@@ -291,8 +291,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 19: Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main)
-- Situação: Não iniciada
+## [x] Etapa 19: Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main)
+- Situação: Concluída
 - Depende de: etapa 18
 - Objetivo: Incrementar version/versionCode e versionName para v0.3.0 mantendo assinatura fixa ANDROID_KEYSTORE_*, compatibilidade de backup JSON e regras Android (1 único APK universal assinado, conferência SHA-256 na tag semver limpa v0.3.0), executar npx cap sync android, validar builds e integrar tudo na main com tag v0.3.0.
 - Entrega verificável: Release v0.3.0 pronta na main com Web publicada no GitHub Pages, APK universal assinado gerado pelo workflow do GitHub Actions e PLANO_MAESTRO.md com etapas 15-19 concluídas.
