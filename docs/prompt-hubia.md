@@ -15,14 +15,14 @@ Cadastre o novo aplicativo **Busu** no catálogo do `hub-ia` (`www/apps.json`, `
   "packageName": "io.github.davissribeiro.busu",
   "accentColor": "#1D4ED8",
   "developer": "Davi Ribeiro",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "size": "3,7 MB",
   "platforms": ["Android", "Web"],
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2027-01-02",
   "githubRepo": "davissribeiro/Busu",
   "repoUrl": "",
-  "apkUrl": "https://github.com/davissribeiro/Busu/releases/download/v0.2.0/busu-v0.2.0-universal.apk",
-  "releasesUrl": "https://github.com/davissribeiro/Busu/releases/tag/v0.2.0",
+  "apkUrl": "https://github.com/davissribeiro/Busu/releases/download/v0.2.1/busu-v0.2.1-universal.apk",
+  "releasesUrl": "https://github.com/davissribeiro/Busu/releases/tag/v0.2.1",
   "websiteUrl": "https://davissribeiro.github.io/Busu/",
   "note": "",
   "summary": "Horários offline, rotas com integração e GPS ao vivo dos ônibus no Plano Piloto (DF).",
@@ -34,6 +34,7 @@ Cadastre o novo aplicativo **Busu** no catálogo do `hub-ia` (`www/apps.json`, `
     "GPS ao vivo da SEMOB-DF com contagem regressiva na parada e backup completo em JSON"
   ],
   "changelog": [
+    "v0.2.1: Correção de cache/Service Worker no Android e Web para invalidar dados antigos (busu-transit-v1) e carregar imediatamente as 365 paradas atualizadas da Esplanada N1/S1 sem precisar desinstalar",
     "v0.2.0: Novo visual minimalista com ícones SVG, dados corrigidos na Esplanada N1/S1 e quadras, mapa com estilo minimalista/OSM, trava de arrasto, busca recolhível com apelidos salvos, grade clicável e ETA ao vivo em verde",
     "Release inicial v0.1.0 com pacote offline do Plano Piloto, rotas comparativas, mapa ao vivo e APK universal assinado"
   ],

@@ -1,6 +1,6 @@
 {
   "name": "busu",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Ônibus no Plano Piloto (DF) — horários offline, rotas com integração e GPS ao vivo.",

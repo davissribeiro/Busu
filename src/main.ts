@@ -1,8 +1,33 @@
 import './style.css';
-import { loadTransitBundle } from './core/transit-loader.ts';
+import { Capacitor } from '@capacitor/core';
+import {
+  cleanupLegacyTransitCaches,
+  loadTransitBundle,
+} from './core/transit-loader.ts';
 import { BusuApp } from './ui/app.ts';
 import { renderIcon } from './ui/icons.ts';
 
+async function prepareRuntimeForFreshData(isNative: boolean): Promise<void> {
+  if (!isNative) return;
+
+  if ('serviceWorker' in navigator) {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((reg) => reg.unregister().catch(() => false)));
+    } catch {
+      // Non-fatal in restricted WebView environments
+    }
+  }
+
+  if (typeof caches !== 'undefined') {
+    await cleanupLegacyTransitCaches(caches, {
+      deleteAllShellCaches: true,
+      deleteCurrentTransitCache: true,
+    });
+  }
+}
+
+const isNative = Capacitor.isNativePlatform();
 const root = document.querySelector<HTMLDivElement>('#app');
 
 if (root) {
@@ -16,7 +41,8 @@ if (root) {
     </main>
   `;
 
-  loadTransitBundle()
+  prepareRuntimeForFreshData(isNative)
+    .then(() => loadTransitBundle({ isNative }))
     .then(({ graph, loadedFromCache }) => {
       new BusuApp({ root, graph, loadedFromCache });
     })
@@ -33,11 +59,14 @@ if (root) {
     });
 }
 
-// Register relative-path offline Service Worker on Web (GitHub Pages subpath-safe)
-if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+// Register relative-path offline Service Worker on Web only (never inside Capacitor Android APK)
+if (!isNative && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Non-fatal in restricted or dev environments
-    });
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {
+        // Non-fatal in restricted or dev environments
+      });
   });
 }
