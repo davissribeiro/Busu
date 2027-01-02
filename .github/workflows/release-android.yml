@@ -136,7 +136,7 @@ jobs:
           tag_name: ${{ steps.meta.outputs.version_name }}
           name: Busu ${{ steps.meta.outputs.version_name }}
           body: |
-            Release pública oficial do **Busu — Ônibus no Plano Piloto (DF)**.
+            Release pública oficial do **Busu — Ônibus no Plano Piloto e entorno (DF)**.
 
             ### Artefato Android (APK universal assinado)
             - **Arquivo:** `${{ steps.verify.outputs.apk_file }}`

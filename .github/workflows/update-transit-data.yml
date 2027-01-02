@@ -1,4 +1,4 @@
-name: Atualizar Dados SEMOB-DF (Plano Piloto)
+name: Atualizar Dados SEMOB-DF (Plano Piloto e entorno)
 
 on:
   schedule:
@@ -34,7 +34,7 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Gerar e validar pacote do Plano Piloto
+      - name: Gerar e validar pacote offline (Plano Piloto e entorno)
         run: npm run data:build
 
       - name: Validar tipagem, testes e build de produção
@@ -53,6 +53,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/plano-piloto.json public/data/plano-piloto-meta.json
-          git commit -m "chore(dados): atualiza catálogo e grafo do Plano Piloto (SEMOB-DF)"
+          git commit -m "chore(dados): atualiza catálogo e grafo do Plano Piloto e entorno (SEMOB-DF)"
           git pull --rebase origin main
           git push origin HEAD:main

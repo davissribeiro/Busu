@@ -34,7 +34,7 @@
 | 15 | 11 | [x] | Expansão do recorte geográfico e pipeline SEMOB-DF (A + Granja do Torto) | Complexa | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 16 | 12 | [x] | Nomes de paradas, lugares curados e índice de busca offline das novas regiões | Intermediária | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 17 | 13 | [x] | Roteirizador, cache offline (SW v3) e ajustes de UI/mapa para a área expandida | Intermediária | **Claude Opus 5.5** | Gemini 4 Neon, Claude Sonnet 5.5, Gemini 4 Carbon |
-| 18 | 14 | [ ] | Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação | Simples | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
+| 18 | 14 | [x] | Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação | Simples | **Gemini 4 Neon** | Claude Sonnet 5.5, Gemini 4 Carbon, Claude Opus 5.5 |
 | 19 | 15 | [ ] | Release v0.3.0 (build Web, sincronização Android Capacitor e merge na main) | Intermediária | **Gemini 4 Hydrogen** | - |
 
 ## Detalhamento
@@ -276,8 +276,8 @@
 - Placares: FrontierCode-AA 2.0: Claude Sonnet 5.5 41.9 (max), Gemini Helium 40.2 (xhigh) | LiveBench 2.0 · Coding: Gemini 4 Carbon 83.3, Claude Opus 5.5 79.3, Gemini 4 Neon 79 | Artificial Analysis Coding Agent Index v2.1: Gemini 4 Neon 59 (xhigh), Gemini 4 Carbon 55 (high), Gemini 4 Hydrogen 52 (xhigh)
 - Avisos: Alguns placares de código não mediram todos os modelos dentro do Antigravity
 
-## [ ] Etapa 18: Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação
-- Situação: Não iniciada
+## [x] Etapa 18: Validação E2E das novas rotas, regressão dos 4 trajetos originais e documentação
+- Situação: Concluída
 - Depende de: etapa 17
 - Objetivo: Expandir a suíte Vitest com testes de conectividade e roteamento real (direto e com 1 integração) envolvendo Cruzeiro Novo, Sudoeste, SIA/Feira dos Importados, Lago Norte, Aeroporto/Lago Sul e Granja do Torto, mantendo 100% de regressão verde nos 4 trajetos originais e nas 6 linhas-referência. Atualizar README.md, workflows (.github/workflows/update-transit-data.yml, release-android.yml) e docs/hubia-cadastro.md + docs/prompt-hubia.md (sem editar o repo hub-ia).
 - Entrega verificável: npm run typecheck, npm test e npm run build verdes; documentação e prompt do HubIA atualizados refletindo a nova cobertura.

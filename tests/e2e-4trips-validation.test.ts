@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { APP_IDENTITY, REFERENCE_LINES, REFERENCE_TRIPS } from '../src/config/semob.ts';
+import { searchPlacesOffline } from '../src/core/geocoder.ts';
 import { SemobGpsClient } from '../src/core/gps-client.ts';
 import { computeBounds, slicePatternShape } from '../src/core/map-geometry.ts';
 import { planRouteWithRealtime } from '../src/core/realtime-router.ts';
@@ -201,5 +202,115 @@ describe('Etapa 9: Validação ponta a ponta dos 4 trajetos típicos (offline, o
     const gradle = readFileSync(resolve(process.cwd(), 'android/app/build.gradle'), 'utf-8');
     expect(gradle).toContain(`applicationId "${APP_IDENTITY.appId}"`);
     expect(gradle).toContain('ANDROID_KEYSTORE_PATH');
+  });
+});
+
+describe('Etapa 18: Validação E2E das novas regiões (A + Granja do Torto)', () => {
+  const expandedTrips: ReadonlyArray<{
+    label: string;
+    originQuery: string;
+    destQuery: string;
+    departureMin: number;
+    expectDirect?: boolean;
+    expectTransfer?: boolean;
+  }> = [
+    {
+      label: 'SQN 411 Norte → Cruzeiro Novo',
+      originQuery: 'SQN 411',
+      destQuery: 'Cruzeiro Novo',
+      departureMin: 8 * 60,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+    {
+      label: 'Sudoeste → Ministério das Comunicações',
+      originQuery: 'Sudoeste',
+      destQuery: 'Ministerio das Comunicacoes',
+      departureMin: 8 * 60,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+    {
+      label: 'Terraço Shopping (Octogonal) → Rodoviária',
+      originQuery: 'Terraco Shopping',
+      destQuery: 'Rodoviaria',
+      departureMin: 8 * 60 + 15,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+    {
+      label: 'Feira dos Importados (SIA) → SQN 411 Norte',
+      originQuery: 'Feira dos Importados',
+      destQuery: 'SQN 411',
+      departureMin: 12 * 60,
+      expectTransfer: true,
+    },
+    {
+      label: 'Shopping Iguatemi (Lago Norte) → Rodoviária',
+      originQuery: 'Iguatemi',
+      destQuery: 'Rodoviaria',
+      departureMin: 8 * 60,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+    {
+      label: 'Hospital Sarah Lago Norte → Rodoviária',
+      originQuery: 'Hospital Sarah Lago Norte',
+      destQuery: 'Rodoviaria',
+      departureMin: 8 * 60,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+    {
+      label: 'Rodoviária → Aeroporto Internacional de Brasília (BSB)',
+      originQuery: 'Rodoviaria',
+      destQuery: 'Aeroporto',
+      departureMin: 8 * 60,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+    {
+      label: 'SQN 411 Norte → Aeroporto Internacional de Brasília (BSB)',
+      originQuery: 'SQN 411',
+      destQuery: 'Aeroporto',
+      departureMin: 8 * 60,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+    {
+      label: 'Granja do Torto → Rodoviária',
+      originQuery: 'Granja do Torto',
+      destQuery: 'Rodoviaria',
+      departureMin: 8 * 60,
+      expectDirect: true,
+      expectTransfer: true,
+    },
+  ];
+
+  it('roteia e desenha no mapa todos os trajetos das novas regiões (direto e 1 integração)', () => {
+    for (const tc of expandedTrips) {
+      const origin = searchPlacesOffline(graph, tc.originQuery)[0];
+      const dest = searchPlacesOffline(graph, tc.destQuery)[0];
+      expect(origin, `Origin "${tc.originQuery}" must resolve offline`).toBeDefined();
+      expect(dest, `Dest "${tc.destQuery}" must resolve offline`).toBeDefined();
+
+      const res = planRoute(graph, {
+        origin: origin!,
+        destination: dest!,
+        departureMin: tc.departureMin,
+        dayType: 'weekday',
+      });
+
+      expect(res.recommendation, `${tc.label} must have a valid route`).not.toBe('none');
+      if (tc.expectDirect) {
+        expect(res.bestDirect, `${tc.label} should have a direct bus option`).not.toBeNull();
+        assertDrawableMapRoute(res.bestDirect!);
+      }
+      if (tc.expectTransfer) {
+        expect(res.bestTransfer, `${tc.label} should have a 1-transfer option`).not.toBeNull();
+        assertDrawableMapRoute(res.bestTransfer!);
+        expect(res.bestTransfer!.transfer).toBeDefined();
+      }
+    }
   });
 });

@@ -1,6 +1,6 @@
 # Busu
 
-App leve, rápido e **offline-first** (Web + Android APK via Capacitor) para consultar **linhas, horários programados, rotas comparativas (direto vs. 1 integração) e GPS ao vivo dos ônibus no Plano Piloto (DF)**.
+App leve, rápido e **offline-first** (Web + Android APK via Capacitor) para consultar **linhas, horários programados, rotas comparativas (direto vs. 1 integração) e GPS ao vivo dos ônibus no Plano Piloto e entorno (DF)**.
 
 - **Site Web (GitHub Pages):** https://davissribeiro.github.io/Busu/
 - **Releases Android (APK assinado):** https://github.com/davissribeiro/Busu/releases
@@ -18,16 +18,23 @@ App leve, rápido e **offline-first** (Web + Android APK via Capacitor) para con
 
 ---
 
-## Escopo da v1 e casos de teste
+## Escopo e casos de teste
 
-- **Área coberta:** Plano Piloto (Asa Norte, Asa Sul, Eixo Monumental, Esplanada, Rodoviária, L2, W3, Eixão, SHLS, Vila Planalto e Setores de Clubes Norte/Sul).
-- **Modal:** somente ônibus (sem Metrô-DF na v1).
+- **Área coberta (6 RAs + Granja do Torto — 758 paradas / 546 linhas):**
+  - **Brasília (Plano Piloto + Granja do Torto):** Asa Norte, Asa Sul, Eixo Monumental, Esplanada, Rodoviária, L2, W3, Eixão, SHLS, Vila Planalto, Setores de Clubes Norte/Sul, Noroeste, SMU, Vila Telebrasília e **Granja do Torto / PQEAT**.
+  - **Cruzeiro:** Cruzeiro Velho (`SRES`), **Cruzeiro Novo (`SHCES`)** e Terminal do Cruzeiro.
+  - **Sudoeste / Octogonal:** Sudoeste (`CLSW/SQSW/QRSW`), Octogonal (`AOS` / Terraço Shopping) e **SIG**.
+  - **SIA:** SIA Trechos 1–4 e 17, **Feira dos Importados**, **SAAN**, SOF Sul / SGCV e STRC.
+  - **Lago Norte:** Península (`SHIN QI 1–16`), Centro de Atividades (`CA` / Shopping Iguatemi), **Hospital Sarah Lago Norte** e Taquari.
+  - **Lago Sul:** `SHIS QI/QL`, Pontão, Gilberto Salomão, Hospital Brasília, Ponte JK, SMDB e **Aeroporto Internacional de Brasília (BSB)**.
+- **Modal:** somente ônibus (sem Metrô-DF).
 - **Linhas-referência validadas:** `116.1`, `0.011`, `0.032`, `0.031`, `104.1`, `605.1`.
-- **4 trajetos típicos validados (online e offline):**
+- **Trajetos validados em E2E (online e offline):**
   1. SQN 411 Norte → Ministério das Comunicações (Esplanada)
   2. Ministério das Comunicações → APCEF / DF (SCEN Asa Norte)
   3. SQN 411 Norte → Hospital Santa Lúcia Sul (SHLS 716)
   4. Clube da Aeronáutica (Vila Planalto) → SQN 411 Norte
+  5. Rotas expandidas: *SQN 411 → Cruzeiro Novo*, *Sudoeste → Min. Comunicações*, *Terraço Shopping → Rodoviária*, *Feira dos Importados → SQN 411*, *Iguatemi / Hospital Sarah Lago Norte → Rodoviária*, *Rodoviária / SQN 411 → Aeroporto (BSB)* e *Granja do Torto → Rodoviária*.
 
 ---
 
